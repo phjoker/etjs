@@ -93,11 +93,6 @@ const RETRY_MS = 2_000;
 let retries = 0;
 
 async function refresh() {
-	// the GitHub Pages copy has no gateway to ask
-	if ('static' in document.documentElement.dataset) {
-		$('board-summary').textContent = 'The live server list runs on an etjs server: see the quick start';
-		return;
-	}
 	let next = REFRESH_MS;
 	try {
 		data = await fetchServers();
@@ -119,7 +114,10 @@ async function refresh() {
 	setTimeout(refresh, next);
 }
 
-for (const id of ['filter', 'only-ready', 'hide-empty']) {
-	$(id).addEventListener('input', render);
+// the GitHub Pages copy has no server board and no gateway to ask
+if (!('static' in document.documentElement.dataset)) {
+	for (const id of ['filter', 'only-ready', 'hide-empty']) {
+		$(id).addEventListener('input', render);
+	}
+	refresh();
 }
-refresh();

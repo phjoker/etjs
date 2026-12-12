@@ -6,13 +6,13 @@
 
 <p align="center">
   <b>Wolfenstein: Enemy Territory in your browser.</b><br>
-  ET: Legacy compiled to WebAssembly. Join live public servers alongside native players, with nothing to install.
+  ET: Legacy compiled to WebAssembly. Join live public servers alongside native players, from a browser tab.
 </p>
 
 <p align="center">
   <a href="https://patryk-hd.github.io/etjs/">Website</a> ·
   <a href="docs/DEVLOG.md">Dev log</a> ·
-  <a href="#quick-start">Quick start</a>
+  <a href="docs/GETTING-STARTED.md">Getting started</a>
 </p>
 
 <p align="center">
@@ -26,6 +26,8 @@
 etjs brings the ET: Legacy engine to the browser and adds what an online game needs around it: a WebAssembly client, a WebSocket-to-UDP gateway, a fast-download proxy, a live server browser and a website.
 
 > [!IMPORTANT]
+> **etjs is not hosted online yet.** To play, run it on your own computer: the [step-by-step guide](docs/GETTING-STARTED.md) covers installing the tools, building, getting the game files and joining a server (about 20 minutes).
+>
 > etjs does not include Enemy Territory game data. The server serves `etmain/pak0.pk3`–`pak2.pk3` from a directory you provide (a normal ET or ET: Legacy install).
 
 ## What works today
@@ -65,6 +67,8 @@ See [docs/STRATEGY.md](docs/STRATEGY.md) for the plan, the decisions behind it a
 | `docs/` | Strategy, architecture decisions and roadmap |
 
 ## Quick start
+
+New to this? Follow the **[step-by-step guide](docs/GETTING-STARTED.md)**. The short version, if you already have the tools:
 
 Requirements: [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) (tested with 7.0.5), CMake, Ninja, Node.js 20+, and an Enemy Territory install that contains `etmain/pak0.pk3`.
 

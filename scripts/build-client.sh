@@ -20,6 +20,14 @@ fi
 
 echo "Building with $(emcc --version | head -n 1)"
 
+# The engine names its version after the git tag (git describe). Servers are
+# matched by that name (legacy_v2.86.2.pk3), so pin it to the release the
+# etjs/wasm branch is based on: a shallow clone has no tags, and the fork's own
+# commits would make it "v2.86.2_dirty". Both cases refuse every server.
+export CI_ETL_DESCRIBE="${ETJS_ENGINE_VERSION:-v2.86.2}"
+export CI_ETL_TAG="$CI_ETL_DESCRIBE"
+echo "Engine version: $CI_ETL_DESCRIBE"
+
 emcmake cmake -S "$ENGINE_DIR" -B "$BUILD_DIR" -G Ninja \
   -DCMAKE_BUILD_TYPE="$BUILD_TYPE"
 
