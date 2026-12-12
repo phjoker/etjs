@@ -87,12 +87,18 @@ function render() {
 	$('board-summary').textContent = `${list.length} of ${data.servers.length} servers`;
 }
 
+// every 30 s; every 2 s while HQ has no list yet (just started or unreachable)
+const REFRESH_MS = 30_000;
+const RETRY_MS = 2_000;
+let retries = 0;
+
 async function refresh() {
 	// the GitHub Pages copy has no gateway to ask
 	if ('static' in document.documentElement.dataset) {
 		$('board-summary').textContent = 'The live server list runs on an etjs server: see the quick start';
 		return;
 	}
+	let next = REFRESH_MS;
 	try {
 		data = await fetchServers();
 		for (const el of document.querySelectorAll('[data-stat]')) {
@@ -100,17 +106,20 @@ async function refresh() {
 		}
 		if (data.servers.length === 0) {
 			$('board-summary').textContent = 'Waiting for the master server…';
-			return;
+			next = retries++ < 15 ? RETRY_MS : REFRESH_MS;
+		} else {
+			retries = 0;
+			render();
 		}
-		render();
 	} catch (error) {
 		$('board-summary').textContent = 'HQ unreachable';
 		console.warn(error);
+		next = retries++ < 15 ? RETRY_MS : REFRESH_MS;
 	}
+	setTimeout(refresh, next);
 }
 
 for (const id of ['filter', 'only-ready', 'hide-empty']) {
 	$(id).addEventListener('input', render);
 }
 refresh();
-setInterval(refresh, 30_000);

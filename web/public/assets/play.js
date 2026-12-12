@@ -155,9 +155,16 @@ $('filter-text').addEventListener('keydown', (event) => {
 	}
 });
 
+let serverRetries = 0;
 async function loadServers() {
 	try {
 		const data = await fetchServers();
+		// HQ has just started and has no list yet: try again shortly
+		if (data.servers.length === 0 && serverRetries++ < 10) {
+			$('filter-count').textContent = 'Loading servers…';
+			setTimeout(loadServers, 2000);
+			return;
+		}
 		readyServers = data.servers.filter((s) => s.compatible && isValidServerAddress(s.addr) && !isFlaggedLocally(s.addr));
 		renderServers();
 		if (requestedValid && !readyServers.some((s) => s.addr === requested)) {

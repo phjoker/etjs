@@ -7,6 +7,7 @@
 // - absolute paths (/assets/..., /favicon.svg, /) become relative;
 // - "Deploy" links (/play/) point to the README's quick start, since playing
 //   needs an etjs server with the game data;
+// - the /api/servers preload is dropped;
 // - <html data-static> tells home.js there is no live server list here.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,6 +33,8 @@ function relative(text) {
 }
 
 let html = relative(fs.readFileSync(path.join(SRC, 'index.html'), 'utf8'));
+// no server list to preload on Pages
+html = html.replace(/<!-- start the server list request[^>]*-->\n<link rel="preload" href="\/api\/servers"[^>]*>\n/, '');
 html = html.replace('<html lang="en">', '<html lang="en" data-static>');
 if (html.includes('"/')) {
 	// fail loudly if a new absolute path appears that this script doesn't handle

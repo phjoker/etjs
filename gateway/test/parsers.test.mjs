@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseServerList, parseTarget } from '../src/gateway.mjs';
+import { parseServerList, parseServerListPacket, parseTarget } from '../src/gateway.mjs';
 import { parseInfoString, parseStatusResponse } from '../src/server-browser.mjs';
 
 const OOB = Buffer.from([0xff, 0xff, 0xff, 0xff]);
@@ -19,6 +19,22 @@ test('parseServerList reads 7-byte entries until EOT', () => {
 		Buffer.from('\\EOT\0\0\0'),
 	]);
 	assert.deepEqual(parseServerList(body), ['85.190.107.14:27960']);
+});
+
+test('parseServerListPacket tells the last packet of a list', () => {
+	const head = Buffer.concat([OOB, Buffer.from('getserversResponse')]);
+	// a server whose address bytes spell "EOT" (69.79.84.x) is not the end
+	const tricky = Buffer.from([0x5c, 69, 79, 84, 7, 0x6d, 0x38]);
+	const middle = parseServerListPacket(Buffer.concat([head, tricky]));
+	assert.equal(middle.ended, false);
+	assert.deepEqual(middle.servers, ['69.79.84.7:27960']);
+	const last = parseServerListPacket(Buffer.concat([head, tricky, Buffer.from('\\EOT\0\0\0')]));
+	assert.equal(last.ended, true);
+	assert.deepEqual(last.servers, ['69.79.84.7:27960']);
+	// master.etlegacy.com ends with a single zero byte
+	assert.equal(parseServerListPacket(Buffer.concat([head, tricky, Buffer.from('\\EOT\0')])).ended, true);
+	assert.equal(parseServerListPacket(Buffer.concat([head, tricky, Buffer.from('\\EOT')])).ended, true);
+	assert.equal(parseServerListPacket(Buffer.from('junk')).ended, false);
 });
 
 test('parseInfoString lower-cases keys', () => {

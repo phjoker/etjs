@@ -138,6 +138,37 @@ function sendJson(req, res, body, etag) {
 	res.end(req.method === 'HEAD' ? undefined : body);
 }
 
+// The server list is fetched on every page view: compress it once per update.
+let serverList = { updated: -1 };
+function serverListBodies() {
+	if (serverList.updated !== serverBrowser.updated) {
+		const raw = Buffer.from(serverBrowser.json);
+		serverList = {
+			updated: serverBrowser.updated,
+			raw,
+			br: zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6 } }),
+			gzip: zlib.gzipSync(raw),
+		};
+	}
+	return serverList;
+}
+
+async function sendServerList(req, res) {
+	// just after a start, wait briefly for the first list instead of an empty one
+	await serverBrowser.ready(5000);
+	const etag = `W/"${serverBrowser.updated.toString(36)}"`;
+	const headers = { ...baseHeaders(req), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding' };
+	if (req.headers['if-none-match'] === etag) {
+		res.writeHead(304, headers).end();
+		return;
+	}
+	const bodies = serverListBodies();
+	const encoding = pickEncoding(req);
+	const body = encoding ? bodies[encoding] : bodies.raw;
+	res.writeHead(200, { ...headers, ...(encoding ? { 'Content-Encoding': encoding } : {}), 'Content-Length': body.length });
+	res.end(req.method === 'HEAD' ? undefined : body);
+}
+
 // Compressed copies of static files, made on first request and kept while the file is unchanged.
 const compressed = new Map();
 const brotli = promisify(zlib.brotliCompress);
@@ -357,7 +388,7 @@ async function route(req, res) {
 		return;
 	}
 	if (url.pathname === '/api/servers') {
-		sendJson(req, res, serverBrowser.json, `W/"${serverBrowser.updated.toString(36)}"`);
+		await sendServerList(req, res);
 		return;
 	}
 	if (url.pathname === '/data/manifest.json') {

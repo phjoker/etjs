@@ -63,8 +63,10 @@ export function incompatibility(server, version) {
 	return '';
 }
 
+// The page heads preload /api/servers; this request picks that response up.
+// "no-cache" revalidates with the list's ETag, so an unchanged list is a 304.
 export async function fetchServers() {
-	const response = await fetch('/api/servers', { cache: 'no-store' });
+	const response = await fetch('/api/servers', { cache: 'no-cache' });
 	if (!response.ok) {
 		throw new Error(`server list: HTTP ${response.status}`);
 	}

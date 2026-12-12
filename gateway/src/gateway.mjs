@@ -66,29 +66,45 @@ export function parseTarget(url) {
 	}
 }
 
-/** Parse a master server "getserversResponse" packet into "ip:port" strings. */
-export function parseServerList(packet) {
+/**
+ * Parse a master server "getserversResponse" packet.
+ * @returns {{servers: string[], ended: boolean}} "ip:port" strings, and
+ *          whether this packet ends the master's list (\EOT)
+ */
+export function parseServerListPacket(packet) {
 	const header = Buffer.concat([OOB, Buffer.from('getserversResponse')]);
-	const out = [];
+	const servers = [];
 	if (packet.length < header.length || !packet.subarray(0, header.length).equals(header)) {
-		return out;
+		return { servers, ended: false };
 	}
 	const body = packet.subarray(header.length);
-	for (let i = 0; i + 7 <= body.length;) {
+	for (let i = 0; i + 4 <= body.length;) {
 		if (body[i] !== 0x5c) { // '\'
 			i++;
 			continue;
 		}
-		if (body.subarray(i + 1, i + 4).toString('latin1') === 'EOT') {
+		// the end marker is \EOT, then up to three zero bytes, ending the packet
+		// (master.etlegacy.com sends \EOT\0); a server at 69.79.84.x also
+		// starts with \EOT but has a real port
+		if (body.subarray(i + 1, i + 4).toString('latin1') === 'EOT'
+		    && body.length - (i + 4) <= 3 && body.subarray(i + 4).every((b) => b === 0)) {
+			return { servers, ended: true };
+		}
+		if (i + 7 > body.length) {
 			break;
 		}
 		const port = body.readUInt16BE(i + 5);
 		if (port > 0) {
-			out.push(`${body[i + 1]}.${body[i + 2]}.${body[i + 3]}.${body[i + 4]}:${port}`);
+			servers.push(`${body[i + 1]}.${body[i + 2]}.${body[i + 3]}.${body[i + 4]}:${port}`);
 		}
 		i += 7;
 	}
-	return out;
+	return { servers, ended: false };
+}
+
+/** Parse a master server "getserversResponse" packet into "ip:port" strings. */
+export function parseServerList(packet) {
+	return parseServerListPacket(packet).servers;
 }
 
 /**
@@ -150,16 +166,31 @@ export class MasterList {
 		const sock = dgram.createSocket('udp4');
 		const found = new Set();
 		const masterAddrs = new Set();
+		// masters that sent their last packet (marked \EOT): once all have,
+		// stop waiting (a short grace catches packets that arrive out of order)
+		const finished = new Set();
+		let allFinished;
+		const done = new Promise((resolve) => {
+			allFinished = resolve;
+		});
 		sock.on('error', (error) => this.log.warn(`master list socket: ${error.message}`));
 		sock.on('message', (msg, rinfo) => {
 			// only the masters we asked may answer (UDP source addresses are easy to fake,
 			// but this stops stray and off-path packets)
-			if (!masterAddrs.has(`${rinfo.address}:${rinfo.port}`)) {
+			const from = `${rinfo.address}:${rinfo.port}`;
+			if (!masterAddrs.has(from)) {
 				return;
 			}
-			for (const server of parseServerList(msg)) {
+			const { servers, ended } = parseServerListPacket(msg);
+			for (const server of servers) {
 				if (found.size < MAX_LISTED_SERVERS && !isPrivateIPv4(server.split(':')[0])) {
 					found.add(server);
+				}
+			}
+			if (ended) {
+				finished.add(from);
+				if (finished.size === masterAddrs.size) {
+					setTimeout(allFinished, 100);
 				}
 			}
 		});
@@ -175,7 +206,11 @@ export class MasterList {
 					this.log.warn(`master ${master}: ${error.message}`);
 				}
 			}
-			await new Promise((resolve) => setTimeout(resolve, 2500));
+			let timer;
+			await Promise.race([done, new Promise((resolve) => {
+				timer = setTimeout(resolve, 2500);
+			})]);
+			clearTimeout(timer);
 		} finally {
 			sock.close();
 		}

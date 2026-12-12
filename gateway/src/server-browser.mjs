@@ -60,6 +60,20 @@ export class ServerBrowser {
 		/** @type {Map<string, {reason: string, until: number}>} servers found incompatible on connect */
 		this.flagged = new Map();
 		this.json = JSON.stringify(this.toJSON());
+		this.firstList = new Promise((resolve) => {
+			this.resolveFirstList = resolve;
+		});
+	}
+
+	/**
+	 * Resolves once there is a list to show, or after timeoutMs: lets the
+	 * first page views after a start wait briefly instead of seeing nothing.
+	 */
+	ready(timeoutMs = 5000) {
+		if (this.updated) {
+			return Promise.resolve();
+		}
+		return Promise.race([this.firstList, new Promise((resolve) => setTimeout(resolve, timeoutMs).unref())]);
 	}
 
 	start() {
@@ -158,14 +172,29 @@ export class ServerBrowser {
 					await new Promise((resolve) => setTimeout(resolve, 20));
 				}
 			}
-			await new Promise((resolve) => setTimeout(resolve, 3000));
+			// right after a start there is no list yet: show the servers that
+			// answered within a second, then the full list
+			if (!this.updated) {
+				await new Promise((resolve) => setTimeout(resolve, 1000));
+				if (found.size) {
+					this.#publish(found);
+				}
+				await new Promise((resolve) => setTimeout(resolve, 2000));
+			} else {
+				await new Promise((resolve) => setTimeout(resolve, 3000));
+			}
 		} finally {
 			sock.close();
 		}
+		this.#publish(found);
+	}
+
+	#publish(found) {
 		this.servers = [...found.values()]
 			.sort((a, b) => Number(b.compatible) - Number(a.compatible) || b.humans - a.humans || b.players - a.players);
 		this.updated = Date.now();
 		this.json = JSON.stringify(this.toJSON());
+		this.resolveFirstList();
 	}
 
 	toJSON() {
