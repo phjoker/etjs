@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>etjs · Enemy Territory in your browser</title>
+<meta name="description" content="Play Wolfenstein: Enemy Territory in your browser. No install, no download manager. Join live ET: Legacy servers alongside native players.">
+<meta name="theme-color" content="#0c0e0b">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+
+<header class="site-header">
+	<div class="wrap">
+		<a class="brand" href="/">
+			<img src="/assets/logo.svg" alt="" width="38" height="38">
+			<span><b>ETJS</b><small>Enemy Territory · browser front</small></span>
+		</a>
+		<nav class="site-nav" aria-label="Main">
+			<a href="#servers">Servers</a>
+			<a href="#briefing">Briefing</a>
+			<a href="#fair-play">Fair play</a>
+			<button type="button" class="sound-chip" id="site-sound" aria-pressed="false">
+				<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+				<span data-label>Sound off</span>
+			</button>
+			<a class="btn btn--small" href="/play/">Deploy</a>
+		</nav>
+	</div>
+</header>
+
+<main>
+	<section class="hero">
+		<div class="hero__sky" aria-hidden="true">
+			<div class="searchlight searchlight--a"></div>
+			<div class="searchlight searchlight--b"></div>
+			<div class="flare flare--a"></div>
+			<div class="flare flare--b"></div>
+			<svg class="plane" viewBox="0 0 120 40"><path d="M2 20c10-3 30-4 48-4l16-14h8l-6 14h30l8-7h6l-4 11 4 11h-6l-8-7H68l6 14h-8L50 24c-18 0-38-1-48-4z"/></svg>
+			<svg class="skyline" viewBox="0 0 1440 240" preserveAspectRatio="xMidYMax slice">
+				<path class="far" d="M0 240V150h40v-20l30-20 30 20v20h30v-30h20v-20h10v20h25v40h25v-20h30l15-15 15 15v30h30V90h6l4-50 4 50h6v30h20v30h40v-15l15-7 15 10v37h30l5-15 7 8 8-18 8 15 7-7 5 17h40v-30l40-25 40 25v20h40v-55h10v-10h50v10h10v55h30v-75h4v-28l24-14 24 14v28h4v75h38v-35l30-22 30 22v20h30v-30h30v20h40v-45h30v-10h10v10h20v50h40v-20l30-23 30 23v35h40v-45h15l5-10 5 10h15v35h50v-20l30-15 30 15v25h50v-20h40v95z"/>
+				<rect class="window" x="262" y="152" width="5" height="7"/>
+				<rect class="window" x="666" y="128" width="6" height="8"/>
+				<rect class="window" x="1015" y="120" width="5" height="7"/>
+				<path class="near" d="M0 240v-34c120-18 260-26 420-14 140 10 240 22 380 12 190-14 330-28 640-8v44z"/>
+				<path class="wire" d="M560 206v-26M610 204v-28M660 202v-27M710 201v-28M760 202v-26M560 186l50 -4 50 2 50 -3 50 3M560 196l50 2 50-3 50 2 50-2M575 183l-6 6m18-8-5 6m24-2-6 6m22-4-6 6m22-6-6 6m24-2-6 6m22-5-6 6m22-4-6 6"/>
+			</svg>
+		</div>
+
+		<div class="wrap hero__grid">
+			<div>
+				<p class="overline">ET: Legacy 2.86 · WebAssembly · no install</p>
+				<h1>Enemy Territory <span>one click away</span></h1>
+				<p class="lede">The objective-based WWII teamplay shooter, back in the field and running in your browser. Pick a name, choose a server and you're fighting alongside players on the native game in under a minute.</p>
+				<div class="hero__cta">
+					<a class="btn" href="/play/">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 4l12 8-12 8z"/></svg>
+						Deploy now
+					</a>
+					<a class="btn btn--ghost" href="#servers">Find a server</a>
+				</div>
+				<p class="hero__meta">
+					<span>Live public servers</span>
+					<span>Free &amp; open source</span>
+					<span>Desktop browsers</span>
+				</p>
+			</div>
+
+			<article class="paper dossier" aria-label="Operation briefing">
+				<div class="dossier__head"><span>Field order Nº 84</span><span>Eyes only</span></div>
+				<h3>Operation Browser Front</h3>
+				<p><b>Objective:</b> put every old soldier back in the field, and recruit new ones, with nothing to install.</p>
+				<p><b>Situation:</b> hundreds of servers still hold the line. The way in has been a <span class="redacted">dusty installer</span> and a patch hunt. Not anymore.</p>
+				<dl>
+					<dt>Servers online</dt><dd data-stat="servers">—</dd>
+					<dt>Soldiers in the field</dt><dd data-stat="players">—</dd>
+					<dt>Browser-ready</dt><dd data-stat="compatible">—</dd>
+				</dl>
+				<span class="stamp">Open to all</span>
+			</article>
+		</div>
+	</section>
+
+	<div class="ticker" aria-hidden="true">
+		<div class="ticker__track">
+			<span>Allies vs Axis</span><span>Six on six, or thirty-two on thirty-two</span><span>Escort the tank</span><span>Steal the gold</span><span>Build the bridge</span><span>Plant the dynamite</span><span>Medic!</span><span>Need ammo!</span>
+			<span>Allies vs Axis</span><span>Six on six, or thirty-two on thirty-two</span><span>Escort the tank</span><span>Steal the gold</span><span>Build the bridge</span><span>Plant the dynamite</span><span>Medic!</span><span>Need ammo!</span>
+		</div>
+	</div>
+
+	<section class="section section--olive" id="servers">
+		<div class="wrap">
+			<div class="section__head">
+				<p class="overline">Field report · live</p>
+				<h2>Pick your front</h2>
+				<p class="lede">Every server below is a real ET: Legacy server, polled live from the master list. Browser-ready servers run the same ET: Legacy version as this client.</p>
+			</div>
+
+			<div class="board">
+				<div class="paper">
+					<div class="board__tools">
+						<input type="search" id="filter" placeholder="Search server or map…" aria-label="Search servers">
+						<label><input type="checkbox" id="only-ready" checked> Browser-ready only</label>
+						<label><input type="checkbox" id="hide-empty"> Hide empty</label>
+						<span class="board__summary" id="board-summary">Contacting HQ…</span>
+					</div>
+					<table class="servers">
+						<thead>
+							<tr><th>Server</th><th>Map</th><th>Soldiers</th><th>Status</th><th class="join"><span class="visually-hidden">Join</span></th></tr>
+						</thead>
+						<tbody id="server-rows">
+							<tr><td class="empty" colspan="5">Receiving transmission…</td></tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="section" id="briefing">
+		<div class="wrap">
+			<div class="section__head">
+				<p class="overline">Briefing</p>
+				<h2>From click to combat</h2>
+			</div>
+			<div class="steps">
+				<div class="step">
+					<h3>Enlist</h3>
+					<p>Pick a name. No account, no launcher, no installer. Your profile and settings stay in this browser.</p>
+				</div>
+				<div class="step">
+					<h3>Deploy</h3>
+					<p>The game streams in once (about 230&nbsp;MB) and is cached. Maps a server needs arrive on the way in, like the native game.</p>
+				</div>
+				<div class="step">
+					<h3>Fight</h3>
+					<p>You join real ET: Legacy servers, on the same battlefield as players on Windows, Linux and macOS.</p>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="section section--olive" aria-labelledby="roles-title">
+		<div class="wrap">
+			<div class="section__head">
+				<p class="overline">Five classes, one objective</p>
+				<h2 id="roles-title">Every role matters</h2>
+			</div>
+			<div class="roles">
+				<div class="role">
+					<svg viewBox="0 0 48 48"><path d="M6 30h26l4-4h6v6h-4l-3 3H6z"/><path d="M14 30v-5h10v5M32 26l-3-8"/><circle cx="12" cy="38" r="2"/></svg>
+					<h3>Soldier</h3>
+					<p>Heavy weapons. Holds the line, breaks the line.</p>
+				</div>
+				<div class="role">
+					<svg viewBox="0 0 48 48"><path d="M19 6h10v13h13v10H29v13H19V29H6V19h13z"/></svg>
+					<h3>Medic</h3>
+					<p>Heals, revives and keeps the push alive.</p>
+				</div>
+				<div class="role">
+					<svg viewBox="0 0 48 48"><path d="M30 6a9 9 0 0 0-8 12L7 33a4 4 0 0 0 6 6l15-15a9 9 0 0 0 12-8l-6 3-5-2-2-5z"/></svg>
+					<h3>Engineer</h3>
+					<p>Builds, repairs, plants and defuses the objective.</p>
+				</div>
+				<div class="role">
+					<svg viewBox="0 0 48 48"><circle cx="15" cy="27" r="9"/><circle cx="33" cy="27" r="9"/><path d="M15 18l3-8h12l3 8M24 25v4"/></svg>
+					<h3>Field Ops</h3>
+					<p>Ammo, air strikes and artillery on call.</p>
+				</div>
+				<div class="role">
+					<svg viewBox="0 0 48 48"><path d="M8 14c6 3 26 3 32 0 0 14-6 26-16 26S8 28 8 14z"/><path d="M15 22l6 2M33 22l-6 2M19 32c3 2 7 2 10 0"/></svg>
+					<h3>Covert Ops</h3>
+					<p>Disguises, satchels and recon behind the lines.</p>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="section" id="fair-play">
+		<div class="wrap split">
+			<div class="section__head">
+				<p class="overline">Fair play</p>
+				<h2>No cheats in the field</h2>
+				<p class="lede">This is about nostalgia and good games, not about who brought the best aimbot. The browser client is built to keep it that way.</p>
+			</div>
+			<ul class="checklist">
+				<li><span><b>Known code only</b><span>The client runs only game code built from ET: Legacy's source. Code inside downloaded files is never run in your browser.</span></span></li>
+				<li><span><b>Server-side protection</b><span>Servers can hide players behind walls before the data reaches anyone (ET: Legacy's anti-wallhack) and record demos automatically.</span></span></li>
+				<li><span><b>Same rules as everyone</b><span>Pure-server checks work as they do natively. Servers that require custom client code are not joined.</span></span></li>
+				<li><span><b>Open source</b><span>Everything is GPL. Anyone can check what the client does.</span></span></li>
+			</ul>
+		</div>
+	</section>
+
+	<section class="section section--olive" aria-labelledby="data-title">
+		<div class="wrap">
+			<div class="section__head">
+				<p class="overline">Your data, your choice</p>
+				<h2 id="data-title">Supplies</h2>
+				<p class="lede">Choose how the game files reach you.</p>
+			</div>
+			<div class="modes">
+				<div class="paper mode">
+					<span class="tag tag--ok">Available</span>
+					<h3>Quick play</h3>
+					<p>Downloads the base game once and keeps it cached. Server maps arrive as you connect.</p>
+				</div>
+				<div class="paper mode">
+					<span class="tag">Planned</span>
+					<h3>Full download</h3>
+					<p>Store everything up front for instant loads and patchy connections.</p>
+				</div>
+				<div class="paper mode">
+					<span class="tag">Planned</span>
+					<h3>Bring your own</h3>
+					<p>Already have Enemy Territory installed? Point the browser at your files, no download needed.</p>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="callout">
+		<div class="wrap">
+			<p class="overline">The front needs you</p>
+			<h2>Report for duty</h2>
+			<p class="lede">Your squad is already out there.</p>
+			<a class="btn" href="/play/">Deploy now</a>
+		</div>
+	</section>
+</main>
+
+<footer class="site-footer">
+	<div class="wrap">
+		<a class="brand" href="/"><img src="/assets/logo.svg" alt="" width="38" height="38"><b>ETJS</b></a>
+		<div>
+			<p>etjs is an independent, open-source community project under GPL-3.0, built on <a href="https://www.etlegacy.com">ET: Legacy</a> and the Wolfenstein: Enemy Territory GPL source code. It is not affiliated with or endorsed by id Software, ZeniMax Media, Bethesda, Microsoft, Splash Damage or the ET: Legacy team. Wolfenstein and Enemy Territory are trademarks of their respective owners.</p>
+		</div>
+	</div>
+</footer>
+
+<script type="module" src="/assets/home.js"></script>
+</body>
+</html>

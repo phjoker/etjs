@@ -1,0 +1,9 @@
+services:
+  etjs:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      # directory containing etmain/pak0.pk3, pak1.pk3, pak2.pk3
+      - ${ETJS_DATA_DIR:-./data}:/data:ro

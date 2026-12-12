@@ -1,0 +1,56 @@
+etjs — Notices and Attributions
+
+etjs is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See LICENSE.
+
+SPDX-License-Identifier: GPL-3.0-or-later
+
+Components
+
+1. ET: Legacy engine (engine/etlegacy, git submodule, with etjs patches)
+
+   ET: Legacy is licensed under the GNU General Public License version 3 with
+   the "Additional Terms applicable to the Wolfenstein: Enemy Territory GPL
+   Source Code" (warranty disclaimer, limitation of liability, no trademark
+   license, indemnification). Those terms also apply to the WebAssembly client
+   built from it. See engine/etlegacy/COPYING.txt.
+
+   Wolfenstein: Enemy Territory GPL Source Code
+   Copyright (C) 1999-2010 id Software LLC, a ZeniMax Media company.
+   ET: Legacy — Copyright (C) 2012-2026 ET: Legacy team <mail@etlegacy.com>
+   https://www.etlegacy.com
+
+2. etjs components (gateway/, web/, scripts/, docs/ and repository files)
+
+   GPL-3.0-or-later. Copyright (C) 2026 etjs contributors.
+
+Game data
+
+Wolfenstein: Enemy Territory game data (etmain/pak0.pk3, pak1.pk3, pak2.pk3)
+is not part of this repository and is not covered by its license. It is
+distributed under its own terms. Users and server operators must obtain it
+under terms that permit their use.
+
+Fonts (web/public/assets/fonts/, unmodified, from github.com/google/fonts)
+
+- Black Ops One: Copyright 2022 The Black-Ops Project Authors.
+  SIL Open Font License 1.1 (BlackOpsOne-OFL.txt).
+- Stardos Stencil: Copyright (c) 2011 vernon adams. SIL Open Font License 1.1,
+  Reserved Font Names "Stardos" and "Stardos Stencil" (StardosStencil-OFL.txt).
+- Special Elite: Copyright (c) 2010 Brian J. Bonislawsky DBA Astigmatic
+  (AOETI). Apache License 2.0 (SpecialElite-LICENSE.txt).
+
+Third-party software
+
+The build uses Emscripten, SDL2, libjpeg, zlib, minizip, cJSON and the Node.js
+"ws" package. Each remains subject to its own license.
+
+Trademarks and affiliation
+
+Wolfenstein, Enemy Territory and related names and marks are trademarks of
+their respective owners. etjs is an independent community project. It is not
+affiliated with or endorsed by id Software, ZeniMax Media, Bethesda Softworks,
+Microsoft, Splash Damage or the ET: Legacy team. Names are used only to
+describe compatibility.

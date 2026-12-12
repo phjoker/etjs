@@ -1,0 +1,7 @@
+.git
+build
+engine
+node_modules
+**/node_modules
+docs
+data

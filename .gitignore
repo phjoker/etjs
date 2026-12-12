@@ -1,0 +1,14 @@
+# build output
+/build/
+/web/public/engine/
+node_modules/
+
+# game data is never committed
+*.pk3
+!/engine/etlegacy/**
+
+# local
+.DS_Store
+*.log
+.env
+.cache/

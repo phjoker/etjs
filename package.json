@@ -1,0 +1,17 @@
+{
+  "name": "etjs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wolfenstein: Enemy Territory in the browser, on ET: Legacy and WebAssembly",
+  "license": "GPL-3.0-or-later",
+  "workspaces": [
+    "gateway"
+  ],
+  "scripts": {
+    "dev": "npm --workspace gateway run dev",
+    "test": "npm --workspace gateway test",
+    "build:client": "./scripts/build-client.sh",
+    "host": "node scripts/host.mjs"
+  },
+  "type": "module"
+}

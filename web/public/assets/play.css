@@ -1,0 +1,412 @@
+/* Play page: enlistment form over the game canvas. */
+
+html,
+body {
+	height: 100%;
+	overflow: hidden;
+}
+
+#canvas {
+	position: fixed;
+	inset: 0;
+	margin: auto;
+	display: block;
+	width: 100vw;
+	height: 100vh;
+	outline: none;
+	background: #000;
+}
+
+.deploy {
+	position: fixed;
+	inset: 0;
+	z-index: 5;
+	display: grid;
+	place-items: center;
+	overflow-y: auto;
+	padding: 24px;
+	background:
+		radial-gradient(ellipse 90% 70% at 50% 110%, rgb(208 120 50 / 0.25), transparent 70%),
+		radial-gradient(ellipse 120% 80% at 50% 0%, #1c2430 0%, #11161a 45%, var(--night) 100%);
+}
+
+.deploy::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	opacity: 0.08;
+	background: url("/assets/contours.svg") center / 900px repeat;
+	pointer-events: none;
+}
+
+.deploy__top {
+	position: absolute;
+	top: 20px;
+	left: 24px;
+}
+
+.enlist {
+	position: relative;
+	width: min(640px, 100%);
+	padding: 34px 36px 30px;
+	font-family: var(--font-type);
+}
+
+.enlist h1 {
+	font-size: clamp(30px, 4vw, 42px);
+	color: var(--paper-ink);
+	margin: 4px 0 6px;
+}
+
+.enlist .sub {
+	margin: 0 0 22px;
+	color: var(--paper-ink-soft);
+	font-size: 15px;
+}
+
+.field {
+	display: grid;
+	gap: 8px;
+	margin-bottom: 20px;
+}
+
+.field > span,
+.field legend {
+	font: 700 11px/1 var(--font-mono);
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+	color: var(--paper-ink-soft);
+	padding: 0;
+}
+
+fieldset.field {
+	border: 0;
+	margin: 0 0 20px;
+	padding: 0;
+}
+
+.enlist input[type="text"] {
+	width: 100%;
+	padding: 12px 14px;
+	border: 0;
+	border-bottom: 2px solid var(--paper-ink);
+	border-radius: 0;
+	background: rgb(255 255 255 / 0.32);
+	color: var(--paper-ink);
+	font: 700 20px var(--font-type);
+}
+
+.enlist input[type="text"]:focus {
+	outline: none;
+	background: rgb(255 255 255 / 0.5);
+}
+
+.filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 14px;
+	margin-bottom: 8px;
+	font: 12px var(--font-mono);
+}
+.filters input[type="search"] {
+	flex: 1 1 180px;
+	min-width: 0;
+	padding: 6px 8px;
+	border: 1.5px solid rgb(42 36 24 / 0.35);
+	border-radius: 2px;
+	background: rgb(255 255 255 / 0.35);
+	font: inherit;
+	color: inherit;
+}
+.filters label {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	cursor: pointer;
+}
+.filters input[type="checkbox"] {
+	accent-color: var(--stamp);
+	margin: 0;
+}
+.filters__count {
+	margin-left: auto;
+	color: var(--paper-ink-soft);
+}
+
+.picks {
+	display: grid;
+	gap: 6px;
+	max-height: 260px;
+	overflow-x: hidden;
+	overflow-y: auto;
+	padding: 2px;
+}
+
+.pick {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px;
+	border: 1.5px solid rgb(42 36 24 / 0.25);
+	border-radius: 2px;
+	background: rgb(255 255 255 / 0.18);
+	cursor: pointer;
+}
+
+.pick:hover {
+	border-color: rgb(42 36 24 / 0.6);
+}
+
+.pick:has(input:checked) {
+	border-color: var(--stamp);
+	background: rgb(255 255 255 / 0.42);
+	box-shadow: 0 0 0 1px var(--stamp) inset;
+}
+
+.pick input {
+	accent-color: var(--stamp);
+	width: 16px;
+	height: 16px;
+	margin: 0;
+}
+
+.pick > span {
+	min-width: 0;
+}
+
+.pick .name {
+	display: block;
+	font-weight: 700;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pick .meta {
+	display: block;
+	font: 12px var(--font-mono);
+	color: var(--paper-ink-soft);
+}
+
+.pick .count {
+	font: 700 13px var(--font-mono);
+	white-space: nowrap;
+}
+
+.pick .count small {
+	font-weight: 400;
+	color: var(--paper-ink-soft);
+}
+
+.custom {
+	margin-top: 6px;
+	font-size: 14px;
+}
+
+.custom summary {
+	cursor: pointer;
+	color: var(--paper-ink-soft);
+}
+
+.custom input {
+	margin-top: 8px;
+	font-size: 16px !important;
+}
+
+.picks-note {
+	margin: 2px 0 0;
+	font-size: 13px;
+	color: var(--paper-ink-soft);
+}
+
+.deploy-row {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin-top: 8px;
+}
+
+.deploy-row .btn {
+	flex: 0 0 auto;
+}
+
+.loading {
+	display: grid;
+	gap: 8px;
+	flex: 1;
+	min-width: 0;
+}
+
+.bar {
+	height: 10px;
+	border: 1.5px solid var(--paper-ink);
+	background: rgb(255 255 255 / 0.3);
+}
+
+.bar i {
+	display: block;
+	height: 100%;
+	width: 0;
+	background: repeating-linear-gradient(-45deg, var(--stamp) 0 8px, #8f1d17 8px 16px);
+	transition: width 0.2s linear;
+}
+
+#status {
+	min-height: 1.3em;
+	font-size: 13px;
+	color: var(--paper-ink-soft);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#status.error {
+	color: var(--stamp);
+	white-space: normal;
+}
+
+.tip {
+	margin: 22px 0 0;
+	padding-top: 14px;
+	border-top: 1px dashed var(--paper-ink-soft);
+	font-size: 14px;
+	color: var(--paper-ink-soft);
+}
+
+.tip b {
+	color: var(--paper-ink);
+}
+
+.enlist .stamp {
+	top: 26px;
+	right: 26px;
+	transform: rotate(8deg);
+	font-size: 14px;
+}
+
+#log {
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 20;
+	max-height: 30vh;
+	overflow: auto;
+	margin: 0;
+	padding: 8px;
+	font: 11px/1.4 var(--font-mono);
+	background: rgb(0 0 0 / 0.8);
+	color: #b8d8b0;
+	display: none;
+	white-space: pre-wrap;
+}
+
+body.debug #log {
+	display: block;
+}
+
+.overline--stamp {
+	color: var(--stamp);
+}
+
+/* Sound toggle: stays above the game, quiet until hovered */
+.corner-controls {
+	position: fixed;
+	top: 10px;
+	right: 10px;
+	z-index: 30;
+	display: flex;
+	gap: 6px;
+}
+
+.sound-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 10px;
+	border: 1px solid rgb(232 220 190 / 0.25);
+	border-radius: 2px;
+	background: rgb(12 14 11 / 0.55);
+	color: var(--paper, #e8dcbe);
+	font: 600 11px/1 var(--font-mono, monospace);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	text-decoration: none;
+	cursor: pointer;
+	opacity: 0.55;
+	transition: opacity 0.15s;
+}
+.sound-toggle:hover,
+.sound-toggle:focus-visible,
+.sound-toggle[aria-pressed="true"] {
+	opacity: 1;
+}
+.sound-toggle[aria-pressed="true"] {
+	color: var(--stamp, #c0392b);
+	border-color: currentColor;
+}
+.sound-toggle .cross,
+.sound-toggle[aria-pressed="true"] .waves {
+	display: none;
+}
+.sound-toggle[aria-pressed="true"] .cross {
+	display: inline;
+}
+
+/* Shown when the browser let go of the mouse while the game still wants it. */
+.capture {
+	position: fixed;
+	inset: 0;
+	z-index: 20;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 12px;
+	background: rgb(12 14 11 / 0.55);
+	cursor: pointer;
+}
+.capture[hidden] {
+	display: none;
+}
+.capture__btn {
+	font-size: 18px;
+	padding: 14px 28px;
+}
+.capture__hint {
+	max-width: 34ch;
+	margin: 0;
+	color: var(--paper, #e8dcbe);
+	font: 13px/1.5 var(--font-type, monospace);
+	text-align: center;
+	text-shadow: 0 1px 2px #000;
+}
+
+.invite-box {
+	position: fixed;
+	top: 52px;
+	right: 10px;
+	z-index: 30;
+	width: min(420px, calc(100vw - 20px));
+	padding: 10px 12px;
+	border: 1px solid rgb(232 220 190 / 0.35);
+	border-radius: 2px;
+	background: rgb(12 14 11 / 0.9);
+	color: var(--paper, #e8dcbe);
+	font: 12px/1.4 var(--font-mono, monospace);
+}
+.invite-box[hidden] {
+	display: none;
+}
+.invite-box p {
+	margin: 0 0 6px;
+}
+.invite-box input {
+	width: 100%;
+	padding: 6px 8px;
+	border: 1px solid rgb(232 220 190 / 0.35);
+	background: #000;
+	color: inherit;
+	font: inherit;
+}
