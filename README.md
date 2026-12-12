@@ -10,6 +10,12 @@
 </p>
 
 <p align="center">
+  <a href="https://patryk-hd.github.io/etjs/">Website</a> ·
+  <a href="docs/DEVLOG.md">Dev log</a> ·
+  <a href="#quick-start">Quick start</a>
+</p>
+
+<p align="center">
   <img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-d0a54a?style=flat-square">
   <img alt="ET: Legacy v2.86.2" src="https://img.shields.io/badge/ET%3A%20Legacy-v2.86.2-59633f?style=flat-square">
   <img alt="Status: early" src="https://img.shields.io/badge/status-early%20access-b3261e?style=flat-square">

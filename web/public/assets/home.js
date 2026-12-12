@@ -88,6 +88,11 @@ function render() {
 }
 
 async function refresh() {
+	// the GitHub Pages copy has no gateway to ask
+	if ('static' in document.documentElement.dataset) {
+		$('board-summary').textContent = 'The live server list runs on an etjs server: see the quick start';
+		return;
+	}
 	try {
 		data = await fetchServers();
 		for (const el of document.querySelectorAll('[data-stat]')) {
