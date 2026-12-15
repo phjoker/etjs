@@ -20,11 +20,27 @@ Traffic: the game itself is small (very roughly 35 MB per player per hour).
 Maps that players download on the way into a server pass through yours, often
 hundreds of MB per new player, so prefer a provider with generous traffic.
 
-**Oracle Cloud's free tier** fits: an *Ampere A1* instance with the Ubuntu
-image. Open the ports in the console too: *Networking > Virtual cloud networks
-> your network > Security lists > Default*, add ingress rules from `0.0.0.0/0`
-for TCP 80 and 443. Oracle may reclaim free servers that stay nearly idle for a
-week; check its current terms.
+### Oracle Cloud's free tier
+
+As of December 2026, Oracle's
+[Always Free allowance](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
+includes ARM servers with up to 2 cores and 12 GB of memory in total, and 10 TB
+of outbound traffic a month. That is plenty.
+
+1. Sign up, and pick a *home region* close to your players. Free servers only
+   exist in that region.
+2. *Compute > Instances > Create instance*: image *Canonical Ubuntu*, shape
+   *Ampere VM.Standard.A1.Flex* with 1 core and 2 GB.
+3. In the network part, create a new network with a *public* subnet and assign a
+   public IPv4 address. Download the SSH private key.
+4. *Networking > Virtual cloud networks > your network > Security lists >
+   Default*: add ingress rules from `0.0.0.0/0` for TCP 80 and 443.
+5. Connect with `ssh -i <key file> ubuntu@<public ip>`.
+
+"Out of host capacity" means the region has no free ARM servers right now: try
+another availability domain or try later. Oracle may also reclaim a free server
+whose processor, network and memory use all stay under 20% for 7 days, which is
+possible while few people play.
 
 ## Install
 

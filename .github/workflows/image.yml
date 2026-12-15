@@ -47,7 +47,8 @@ jobs:
         with:
           node-version: 22
       - name: Test the server
-        run: npm ci && npm test
+        # gateway has its own lockfile, but the root package.json makes it a workspace
+        run: npm ci --workspaces=false && npm test
         working-directory: gateway
       - name: Build for this machine
         uses: docker/build-push-action@v6
