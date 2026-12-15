@@ -32,6 +32,8 @@ Wolfenstein: Enemy Territory game data (etmain/pak0.pk3, pak1.pk3, pak2.pk3)
 is not part of this repository and is not covered by its license. It is
 distributed under its own terms. Users and server operators must obtain it
 under terms that permit their use.
+web/public/assets/ET-EULA.txt is id Software's license for that data, as shipped
+with the game, shown to players before their browser downloads it.
 
 Fonts (web/public/assets/fonts/, unmodified, from github.com/google/fonts)
 

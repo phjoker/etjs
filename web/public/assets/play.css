@@ -35,7 +35,7 @@ body {
 	position: absolute;
 	inset: 0;
 	opacity: 0.08;
-	background: url("/assets/contours.svg") center / 900px repeat;
+	background: url("contours.svg") center / 900px repeat;
 	pointer-events: none;
 }
 
@@ -409,4 +409,39 @@ body.debug #log {
 	background: #000;
 	color: inherit;
 	font: inherit;
+}
+
+/* First visit: the game files and their license */
+.enlist:has(.supplies:not([hidden])) .picks {
+	max-height: 124px; /* keep the license and the button close */
+}
+.supplies {
+	margin: 0 0 20px;
+	padding: 16px 18px 4px;
+	border: 1.5px solid var(--stamp);
+	background: rgb(255 255 255 / 0.2);
+	font-size: 14px;
+}
+.supplies h2 {
+	margin: 0 0 8px;
+	font-size: 20px;
+	color: var(--paper-ink);
+}
+.supplies p {
+	margin: 0 0 10px;
+	color: var(--paper-ink-soft);
+}
+.supplies b {
+	color: var(--paper-ink);
+}
+.license {
+	max-height: 150px;
+	overflow: auto;
+	margin: 0 0 12px;
+	padding: 10px 12px;
+	border: 1px solid rgb(42 36 24 / 0.3);
+	background: rgb(255 255 255 / 0.35);
+	color: var(--paper-ink);
+	font: 12px/1.5 var(--font-type);
+	white-space: pre-wrap;
 }

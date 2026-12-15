@@ -1,7 +1,7 @@
 // Landing page: live server board and stats.
 
-import { setupAmbience } from '/assets/ambience.js';
-import { fetchServers, incompatibility, playUrl, renderColored, stripColors } from '/assets/servers.js';
+import { setupAmbience } from './ambience.js';
+import { fetchServers, incompatibility, playUrl, rememberJoin, renderColored, stripColors } from './servers.js';
 
 const $ = (id) => document.getElementById(id);
 setupAmbience($('site-sound'));
@@ -79,6 +79,7 @@ function render() {
 			a.className = 'btn btn--small';
 			a.href = playUrl(s.addr);
 			a.textContent = 'Join';
+			a.addEventListener('click', () => rememberJoin(s.addr));
 			join.append(a);
 		}
 		tr.append(nameCell, cell('map', s.map), players, status, join);

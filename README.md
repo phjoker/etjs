@@ -26,9 +26,9 @@
 etjs brings the ET: Legacy engine to the browser and adds what an online game needs around it: a WebAssembly client, a WebSocket-to-UDP gateway, a fast-download proxy, a live server browser and a website.
 
 > [!IMPORTANT]
-> **etjs is not hosted online yet.** To play, run it on your own computer: the [step-by-step guide](docs/GETTING-STARTED.md) covers installing the tools, building, getting the game files and joining a server (about 20 minutes).
+> **etjs is not hosted online yet.** To play, run it on your own computer: the [step-by-step guide](docs/GETTING-STARTED.md) covers installing the tools, building and joining a server (about 20 minutes). To host it for others, see [docs/HOSTING.md](docs/HOSTING.md).
 >
-> etjs does not include Enemy Territory game data. The server serves `etmain/pak0.pk3`–`pak2.pk3` from a directory you provide (a normal ET or ET: Legacy install).
+> etjs does not include Enemy Territory game data. Each player's browser downloads the original packs (228 MB, once) from ET: Legacy's mirror after they accept id Software's license, or gets them from a folder you provide.
 
 ## What works today
 
@@ -64,13 +64,14 @@ See [docs/STRATEGY.md](docs/STRATEGY.md) for the plan, the decisions behind it a
 | `scripts/build-client.sh` | Builds the WebAssembly client into `web/public/engine` |
 | `gateway/` | Node server (`src/server.mjs`): WebSocket-to-UDP gateway, download proxy, server list API, static site |
 | `web/public/` | Website (`/`), game page (`/play/`), client loader (`etjs.js`) and its argument checks (`args.js`) |
-| `docs/` | Strategy, architecture decisions and roadmap |
+| `deploy/` | Installer and Compose file for a public server with https |
+| `docs/` | Guides, strategy, architecture decisions and roadmap |
 
 ## Quick start
 
 New to this? Follow the **[step-by-step guide](docs/GETTING-STARTED.md)**. The short version, if you already have the tools:
 
-Requirements: [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) (tested with 7.0.5), CMake, Ninja, Node.js 20+, and an Enemy Territory install that contains `etmain/pak0.pk3`.
+Requirements: [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) (tested with 7.0.5), CMake, Ninja and Node.js 20+.
 
 ```bash
 git clone --recurse-submodules https://github.com/patryk-hd/etjs.git && cd etjs
@@ -85,7 +86,7 @@ npm install
 ```
 
 ```bash
-ETJS_DATA_DIR=/path/to/enemy-territory npm run dev
+npm run dev
 ```
 
 Open http://127.0.0.1:8080, pick a server and deploy. Add `?debug` to `/play/` to see the engine console.
@@ -93,18 +94,21 @@ Open http://127.0.0.1:8080, pick a server and deploy. Add `?debug` to `/play/` t
 ### Docker
 
 ```bash
-make client && ETJS_DATA_DIR=/path/to/enemy-territory docker compose up --build
+make client && docker compose up --build
 ```
+
+For a public server with https, see [docs/HOSTING.md](docs/HOSTING.md).
 
 ### Configuration
 
 | Variable | Default | |
 | --- | --- | --- |
-| `ETJS_DATA_DIR` | `/Applications/ETLegacy` | Directory with `etmain/pak0.pk3`–`pak2.pk3` |
+| `ETJS_DATA_DIR` | `/Applications/ETLegacy` | Directory with `etmain/pak0.pk3`–`pak2.pk3`. Without them, browsers use `ETJS_GAME_FILES_URL` |
+| `ETJS_GAME_FILES_URL` | ET: Legacy's mirror | Site with `etmain/pak0.pk3`–`pak2.pk3` that allows cross-origin requests |
 | `ETJS_HOST` / `ETJS_PORT` | `127.0.0.1` / `8080` | Listen address |
 | `ETJS_POLICY` | `master` | Gateway targets: `master` (listed servers only) or `any` |
 | `ETJS_ALLOW_PRIVATE` | `1` on localhost | Let the gateway reach LAN servers |
-| `ETJS_ALLOWED_ORIGINS` | same host | Comma-separated page origins allowed to open gateway sockets |
+| `ETJS_ALLOWED_ORIGINS` | none | Comma-separated origins of other sites that may use this server (its own pages always can) |
 | `ETJS_TRUST_PROXY` | off | `1` behind a reverse proxy that sets `X-Forwarded-For` (used for per-client limits) |
 | `ETJS_CLIENT_VERSION` | `v2.86.2` | Server version marked browser-ready |
 
@@ -117,7 +121,7 @@ The server is built to be exposed to the internet:
 - **Pages**: a strict Content Security Policy (no inline script, `wasm-unsafe-eval` only for WebAssembly), `nosniff`, no framing.
 - **Client**: player names and server addresses are checked before they reach the engine's command line. Code from downloaded pk3 files never runs.
 
-Put it behind a TLS-terminating reverse proxy in production, so pages use `https://` and the gateway `wss://`.
+Put it behind a TLS-terminating reverse proxy in production ([deploy/](deploy) does), so pages use `https://` and the gateway `wss://`. Browsers also keep the game files only on `https://` pages (and on localhost).
 
 ## Contributing
 

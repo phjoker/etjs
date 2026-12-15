@@ -5,7 +5,9 @@ small web server that serves the game to your browser and connects it to the
 public ET: Legacy servers. This guide takes you from nothing to a running game.
 
 **Time:** about 20 minutes, most of it downloads.
-**Disk space:** about 2 GB (tools ~1.2 GB, etjs ~0.5 GB, game files 230 MB).
+**Disk space:** about 2 GB (tools ~1.2 GB, etjs ~0.5 GB, game files 228 MB in the browser).
+
+To put etjs on a server for others, see [HOSTING.md](HOSTING.md).
 
 > Tested on macOS (Apple silicon). The Linux steps use the same tools but
 > haven't been tested yet. On Windows, use WSL 2 with Ubuntu and follow the
@@ -101,75 +103,35 @@ later builds take under a minute.
 npm install
 ```
 
-## 6. Get the original game files
+## 6. The original game files
 
-Enemy Territory's maps, models and sounds are not open source, so etjs can't
-include them. You need three files from the original game: `pak0.pk3`
-(228 MB), `pak1.pk3` and `pak2.pk3`. Splash Damage released the game for free
-in 2003, and any copy works: the free release, an old install, or an
-ET: Legacy install that already has them. See ET: Legacy's
-[FAQ](https://github.com/etlegacy/etlegacy/wiki/FAQ) for more.
+Enemy Territory's maps, models and sounds are free but not open source, so
+etjs doesn't include them. **You don't have to do anything here:** the first
+time you play, your browser shows id Software's license, downloads the three
+original files (228 MB) from ET: Legacy's mirror once you accept it, and keeps
+them.
 
-etjs looks for them in a folder that contains `etmain/pak0.pk3`. Pick one
-of these ways:
-
-**a. On a Mac, with the official ET: Legacy download.**
-Download the macOS version of ET: Legacy 2.86.2 from
-[etlegacy.com/download](https://www.etlegacy.com/download) and open the archive.
-Double-click `macOS-packs.command` in it (if macOS refuses to open it,
-right-click it and choose Open). That script, made by ET: Legacy,
-downloads the free game from Splash Damage and copies the three files to
-`~/Library/Application Support/etlegacy/etmain`. Your folder is then:
+If you already have the game, etjs can use your copy instead. Point it at the
+folder that *contains* `etmain/pak0.pk3`:
 
 ```bash
-export ETJS_DATA_DIR="$HOME/Library/Application Support/etlegacy"
+export ETJS_DATA_DIR="/path/to/enemy-territory"
 ```
 
-**b. From a game you already have.** Find its `etmain` folder (for example
-`C:\Program Files (x86)\Wolfenstein - Enemy Territory\etmain`), and copy
-the three files into a new folder:
-
-```bash
-mkdir -p ~/et-data/etmain
-```
-
-```bash
-cp /path/to/etmain/pak0.pk3 /path/to/etmain/pak1.pk3 /path/to/etmain/pak2.pk3 ~/et-data/etmain/
-```
-
-```bash
-export ETJS_DATA_DIR="$HOME/et-data"
-```
-
+On a Mac, ET: Legacy in `/Applications/ETLegacy` is found without this.
 (Under WSL 2, Windows drives are at `/mnt/c/...`.)
-
-Check that the file is there:
-
-```bash
-ls -l "$ETJS_DATA_DIR/etmain/pak0.pk3"
-```
-
-If ET: Legacy is installed on a Mac at `/Applications/ETLegacy` with the
-files in its `etmain` folder, you can skip `ETJS_DATA_DIR`: that is the
-default.
 
 ## 7. Start etjs
 
-From the `etjs` folder, in the same terminal where you set `ETJS_DATA_DIR`:
+From the `etjs` folder:
 
 ```bash
 npm run dev
 ```
 
-It prints `game data: ...` (your folder) and the address
-`http://127.0.0.1:8080`. Leave it running; press Ctrl+C to stop it.
-
-In a new terminal you need to set `ETJS_DATA_DIR` again, or put it on the
-same line:
-
-```bash
-ETJS_DATA_DIR="$HOME/et-data" npm run dev
-```
+It prints the address `http://127.0.0.1:8080` and `game files: ...`: your
+folder, or the mirror the browser will use. Leave it running; press Ctrl+C to
+stop it.
 
 ## 8. Play
 
@@ -178,10 +140,10 @@ ETJS_DATA_DIR="$HOME/et-data" npm run dev
 3. Type a soldier name and pick a server. Servers marked **browser-ready**
    run the same ET: Legacy version as etjs (2.86.2); the others can't be
    joined from the browser yet.
-4. Click **Deploy**. The first time, the browser loads the game files from
-   your etjs server (about 230 MB, then cached). The game then downloads the
-   server's maps and mods, like the desktop game does, and you join as a
-   spectator.
+4. Click **Deploy** (**Accept & deploy** the first time, when the browser
+   still needs the game files). The game then downloads the server's maps and
+   mods, like the desktop game does, and you join as a spectator.
+   After that, **Join** on the home page takes you straight in.
 5. Press **L** to open the limbo menu, choose a team and a class, and fight.
 
 Add `?debug` to the play page address (`http://127.0.0.1:8080/play/?debug`)
@@ -197,13 +159,14 @@ invite link that friends on the same network open in their browser:
 npm run host -- --map oasis --players 12
 ```
 
-It needs the official ET: Legacy 2.86.2 server program (`etlded`). Download
+It needs the original game files in a folder (`ETJS_DATA_DIR`, see step 6)
+and the official ET: Legacy 2.86.2 server program (`etlded`). Download
 ET: Legacy 2.86.2 for your system from
 [etlegacy.com/download](https://www.etlegacy.com/download), unpack it, and
 point etjs at the folder that contains `etlded` and `legacy/legacy_v2.86.2.pk3`:
 
 ```bash
-ETJS_SERVER_DIR=/path/to/etlegacy-v2.86.2 ETJS_DATA_DIR="$HOME/et-data" npm run host
+ETJS_SERVER_DIR=/path/to/etlegacy-v2.86.2 ETJS_DATA_DIR=/path/to/enemy-territory npm run host
 ```
 
 `npm run host -- --help` lists the options (map, player count, no password,
@@ -215,7 +178,8 @@ public listing).
 | --- | --- |
 | `emcc not found` | Step 2 wasn't finished, or the SDK isn't in `~/emsdk`: run `source /path/to/emsdk/emsdk_env.sh`, then `make client`. |
 | Build stops in `engine/etlegacy` with missing files | The engine wasn't downloaded: `git submodule update --init --recursive`. |
-| `game data: ...` shows the wrong folder, or the game says files are missing | `ETJS_DATA_DIR` isn't set in this terminal. It must be the folder that *contains* `etmain`, not `etmain` itself. |
+| `game files: none in ...` although you have the game | `ETJS_DATA_DIR` isn't set in this terminal, or it points at `etmain` itself. It must be the folder that *contains* `etmain`. |
+| The browser downloads the game files every time | It can't store them: private windows can't, and neither can pages without https (other than 127.0.0.1 and localhost). |
 | "This server runs a modified or unsupported ET: Legacy" | The server runs a modified ET: Legacy that can't run in the browser yet. Pick a browser-ready server; etjs hides that server from then on. |
 | Every server says "modified or unsupported" | The client was built with the wrong version name. Run `git pull` and `make client` again; it must print `Engine version: v2.86.2`. |
 | The page loads but the server list stays empty | The first list takes a second or two after starting. If it stays empty, your network may block UDP port 27950 (the ET: Legacy master server). |

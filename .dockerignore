@@ -5,3 +5,6 @@ node_modules
 **/node_modules
 docs
 data
+.cache
+_site
+**/.DS_Store

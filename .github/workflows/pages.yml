@@ -1,29 +1,44 @@
-# Publishes the etjs home page to GitHub Pages (static copy, no gateway).
+# Publishes the website to GitHub Pages.
+#
+# With the repository variable ETJS_RELAY_URL (Settings > Secrets and variables
+# > Actions > Variables) set to a running etjs server, e.g.
+# https://play.example.org, this is the playable site (see docs/HOSTING.md).
+# Without it, only the home page, which says how to run etjs yourself.
 name: Pages
 
 on:
   push:
     branches: [main]
     paths:
-      - 'web/public/index.html'
-      - 'web/public/favicon.svg'
-      - 'web/public/assets/**'
+      - 'engine/**'
+      - 'web/public/**'
       - 'scripts/pages-site.mjs'
+      - 'scripts/build-*.sh'
+      - 'scripts/emscripten-*'
+      - '.github/workflows/client.yml'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
+  client:
+    if: vars.ETJS_RELAY_URL != ''
+    uses: ./.github/workflows/client.yml
+
   deploy:
+    needs: client
+    if: ${{ !cancelled() && (needs.client.result == 'success' || needs.client.result == 'skipped') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -34,7 +49,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - if: vars.ETJS_RELAY_URL != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: client
+          path: web/public/engine
       - run: node scripts/pages-site.mjs _site
+        env:
+          ETJS_RELAY_URL: ${{ vars.ETJS_RELAY_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

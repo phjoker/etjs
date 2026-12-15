@@ -1,14 +1,19 @@
-// etjs web server: the website, the WebAssembly client, the game data from a
-// local ET / ET: Legacy installation, the server list API, the fast-download
-// proxy and the WebSocket-to-UDP gateway, all on one port.
+// etjs web server: the website, the WebAssembly client, the server list API,
+// the fast-download proxy and the WebSocket-to-UDP gateway, all on one port.
 //
-//   ETJS_DATA_DIR        ET install with etmain/pak0.pk3 (default /Applications/ETLegacy)
+//   ETJS_DATA_DIR        ET install with etmain/pak0.pk3 (default /Applications/ETLegacy).
+//                        Players get the game packs from here; without them, their
+//                        browsers download the free release from ETJS_GAME_FILES_URL
+//   ETJS_GAME_FILES_URL  site with etmain/pak0.pk3 ... for browsers; must allow
+//                        cross-origin requests (default: see web/public/config.js)
+//   ETJS_PUBLIC_DIR      the website and client to serve (default web/public)
 //   ETJS_HOST            listen address (default 127.0.0.1)
 //   ETJS_PORT            HTTP port (default 8080)
 //   ETJS_POLICY          gateway targets: "master" (default) or "any"
 //   ETJS_ALLOW_PRIVATE   1 to let the gateway reach LAN servers (default: only on 127.0.0.1)
-//   ETJS_ALLOWED_ORIGINS comma-separated page origins allowed to use the gateway
-//                        (default: the same host the request was sent to)
+//   ETJS_ALLOWED_ORIGINS comma-separated page origins on other hosts (e.g. the website
+//                        on GitHub Pages) allowed to use the gateway, the server list
+//                        and the download proxy, besides this host's own pages
 //   ETJS_TRUST_PROXY     1 when behind a reverse proxy that sets X-Forwarded-For
 //   ETJS_CLIENT_VERSION  the engine's own ET: Legacy version (default v2.86.2); older
 //                        versions listed in web/public/engine/legacy/versions.json
@@ -22,7 +27,7 @@
 import { createReadStream, promises as fs } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { DownloadProxy } from './download-proxy.mjs';
@@ -31,7 +36,7 @@ import { Relay } from './relay.mjs';
 import { ServerBrowser } from './server-browser.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const PUBLIC_DIR = path.join(ROOT, 'web/public');
+const PUBLIC_DIR = path.resolve(process.env.ETJS_PUBLIC_DIR ?? path.join(ROOT, 'web/public'));
 const DATA_DIR = path.resolve(process.env.ETJS_DATA_DIR ?? '/Applications/ETLegacy');
 const HOST = process.env.ETJS_HOST ?? '127.0.0.1';
 const PORT = Number(process.env.ETJS_PORT ?? 8080);
@@ -57,6 +62,12 @@ if (RELAY_PORTS && !PUBLIC_HOST) {
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 	throw new Error(`invalid ETJS_PORT "${process.env.ETJS_PORT}"`);
 }
+
+// The page's settings (web/public/config.js), with ours on top.
+const { config: SITE_CONFIG } = await import(pathToFileURL(path.join(PUBLIC_DIR, 'config.js')).href);
+const PAGE_CONFIG = { ...SITE_CONFIG, relay: '', gameFiles: process.env.ETJS_GAME_FILES_URL || SITE_CONFIG.gameFiles };
+const CONFIG_JS = `export const config = ${JSON.stringify(PAGE_CONFIG)};\n`;
+const GAME_FILES_ORIGIN = new URL(PAGE_CONFIG.gameFiles).origin;
 
 // Only the stock ET data is served from the local install. The legacy mod
 // assets come from the etjs build so they match the compiled cgame/ui.
@@ -102,7 +113,7 @@ function contentSecurityPolicy(req) {
 		"style-src 'self'",
 		"img-src 'self' data:",
 		"font-src 'self'",
-		`connect-src 'self' ws://${host} wss://${host}`,
+		`connect-src 'self' ws://${host} wss://${host} ${GAME_FILES_ORIGIN}`,
 		"worker-src 'self'",
 		"object-src 'none'",
 		"base-uri 'none'",
@@ -157,7 +168,7 @@ async function sendServerList(req, res) {
 	// just after a start, wait briefly for the first list instead of an empty one
 	await serverBrowser.ready(5000);
 	const etag = `W/"${serverBrowser.updated.toString(36)}"`;
-	const headers = { ...baseHeaders(req), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding' };
+	const headers = { ...baseHeaders(req), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding, Origin' };
 	if (req.headers['if-none-match'] === etag) {
 		res.writeHead(304, headers).end();
 		return;
@@ -318,9 +329,7 @@ const gateway = new Gateway({
 	clientAddress,
 	hostedServers: HOSTED_SERVERS,
 	relay,
-	allowOrigin: ALLOWED_ORIGINS.length
-		? (origin) => ALLOWED_ORIGINS.includes(origin)
-		: sameHostOrigin,
+	allowOrigin: (origin, req) => ALLOWED_ORIGINS.includes(origin) || sameHostOrigin(origin, req),
 });
 
 const SERVER_ADDR = /^(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})$/;
@@ -367,7 +376,33 @@ async function reportIncompatible(req, res) {
 	res.end();
 }
 
+// What pages on ETJS_ALLOWED_ORIGINS may read from here.
+const CROSS_ORIGIN = /^\/(?:api\/servers(?:\/incompatible)?|dl|(?:official|hosted)\/.*)$/;
+
+/** Let pages on the allowed origins use the API. Returns true when it answered (a preflight). */
+function handleCors(req, res) {
+	const { origin } = req.headers;
+	if (!ALLOWED_ORIGINS.includes(origin) || !CROSS_ORIGIN.test(String(req.url).split('?')[0])) {
+		return false;
+	}
+	res.setHeader('Access-Control-Allow-Origin', origin);
+	res.setHeader('Vary', 'Origin');
+	if (req.method !== 'OPTIONS') {
+		return false;
+	}
+	res.writeHead(204, {
+		'Access-Control-Allow-Methods': 'GET, POST',
+		'Access-Control-Allow-Headers': 'Content-Type',
+		'Access-Control-Max-Age': '86400',
+	});
+	res.end();
+	return true;
+}
+
 async function route(req, res) {
+	if (handleCors(req, res)) {
+		return;
+	}
 	if (req.method === 'POST' && req.url === '/api/servers/incompatible') {
 		await reportIncompatible(req, res);
 		return;
@@ -389,6 +424,17 @@ async function route(req, res) {
 	}
 	if (url.pathname === '/api/servers') {
 		await sendServerList(req, res);
+		return;
+	}
+	if (url.pathname === '/config.js') {
+		res.writeHead(200, { ...baseHeaders(req), 'Content-Type': MIME['.js'], 'Cache-Control': 'no-cache', 'Content-Length': Buffer.byteLength(CONFIG_JS) });
+		res.end(req.method === 'HEAD' ? undefined : CONFIG_JS);
+		return;
+	}
+	if (url.pathname === '/play') {
+		// the page's own links are relative to /play/
+		res.writeHead(302, { Location: `/play/${url.search}`, 'Cache-Control': 'no-store' });
+		res.end();
 		return;
 	}
 	if (url.pathname === '/data/manifest.json') {
@@ -466,7 +512,10 @@ masterList
 
 server.listen(PORT, HOST, () => {
 	console.log(`etjs: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}/`);
-	console.log(`game data: ${DATA_DIR}`);
+	manifest().then(({ json }) => {
+		const local = json.includes('etmain/pak0.pk3');
+		console.log(local ? `game files: ${DATA_DIR}` : `game files: none in ${DATA_DIR}; browsers download them from ${PAGE_CONFIG.gameFiles}`);
+	}).catch(() => {});
 	console.log(`gateway policy: ${POLICY}${ALLOW_PRIVATE ? ' (+ LAN servers)' : ''}${TRUST_PROXY ? ', behind proxy' : ''}`);
 	if (relay) {
 		relay.start()

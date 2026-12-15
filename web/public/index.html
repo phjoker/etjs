@@ -6,17 +6,17 @@
 <title>etjs · Enemy Territory in your browser</title>
 <meta name="description" content="Play Wolfenstein: Enemy Territory in your browser. No install, no download manager. Join live ET: Legacy servers alongside native players.">
 <meta name="theme-color" content="#0c0e0b">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <!-- start the server list request while the scripts load -->
-<link rel="preload" href="/api/servers" as="fetch" crossorigin>
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="preload" href="api/servers" as="fetch" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 
 <header class="site-header">
 	<div class="wrap">
-		<a class="brand" href="/">
-			<img src="/assets/logo.svg" alt="" width="38" height="38">
+		<a class="brand" href="./">
+			<img src="assets/logo.svg" alt="" width="38" height="38">
 			<span><b>ETJS</b><small>Enemy Territory · browser front</small></span>
 		</a>
 		<nav class="site-nav" aria-label="Main">
@@ -27,7 +27,7 @@
 				<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
 				<span data-label>Sound off</span>
 			</button>
-			<a class="btn btn--small" href="/play/">Deploy</a>
+			<a class="btn btn--small" href="play/">Deploy</a>
 		</nav>
 	</div>
 </header>
@@ -56,7 +56,7 @@
 				<h1>Enemy Territory <span>one click away</span></h1>
 				<p class="lede">The objective-based WWII teamplay shooter, back in the field and running in your browser. Pick a name, choose a server and you're fighting alongside players on the native game in under a minute.</p>
 				<div class="hero__cta">
-					<a class="btn" href="/play/">
+					<a class="btn" href="play/">
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 4l12 8-12 8z"/></svg>
 						Deploy now
 					</a>
@@ -227,20 +227,20 @@
 			<p class="overline">The front needs you</p>
 			<h2>Report for duty</h2>
 			<p class="lede">Your squad is already out there.</p>
-			<a class="btn" href="/play/">Deploy now</a>
+			<a class="btn" href="play/">Deploy now</a>
 		</div>
 	</section>
 </main>
 
 <footer class="site-footer">
 	<div class="wrap">
-		<a class="brand" href="/"><img src="/assets/logo.svg" alt="" width="38" height="38"><b>ETJS</b></a>
+		<a class="brand" href="./"><img src="assets/logo.svg" alt="" width="38" height="38"><b>ETJS</b></a>
 		<div>
 			<p>etjs is an independent, open-source community project under GPL-3.0, built on <a href="https://www.etlegacy.com">ET: Legacy</a> and the Wolfenstein: Enemy Territory GPL source code. It is not affiliated with or endorsed by id Software, ZeniMax Media, Bethesda, Microsoft, Splash Damage or the ET: Legacy team. Wolfenstein and Enemy Territory are trademarks of their respective owners.</p>
 		</div>
 	</div>
 </footer>
 
-<script type="module" src="/assets/home.js"></script>
+<script type="module" src="assets/home.js"></script>
 </body>
 </html>

@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deploy · etjs</title>
 <meta name="theme-color" content="#0c0e0b">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <!-- start the server list request while the scripts load -->
-<link rel="preload" href="/api/servers" as="fetch" crossorigin>
-<link rel="stylesheet" href="/assets/site.css">
-<link rel="stylesheet" href="/assets/play.css">
+<link rel="preload" href="../api/servers" as="fetch" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/play.css">
 </head>
 <body>
 <canvas id="canvas" tabindex="-1"></canvas>
@@ -20,8 +20,8 @@
 </div>
 
 <div class="deploy" id="deploy">
-	<a class="brand deploy__top" href="/">
-		<img src="/assets/logo.svg" alt="" width="38" height="38">
+	<a class="brand deploy__top" href="../">
+		<img src="../assets/logo.svg" alt="" width="38" height="38">
 		<span><b>ETJS</b><small>Back to HQ</small></span>
 	</a>
 
@@ -29,7 +29,7 @@
 		<span class="stamp">Enlistment</span>
 		<p class="overline overline--stamp">Form ET-84 · Report for duty</p>
 		<h1>Deploy to the front</h1>
-		<p class="sub">Pick a name and a server. The game loads once and stays cached.</p>
+		<p class="sub">Pick a name and a server.</p>
 
 		<label class="field">
 			<span>Soldier name</span>
@@ -53,6 +53,14 @@
 			</details>
 		</fieldset>
 
+		<section class="supplies" id="supplies" aria-labelledby="supplies-title" hidden>
+			<h2 id="supplies-title">First time here: get the game files</h2>
+			<p>The original maps, models and sounds (<span id="supplies-size"></span>&nbsp;MB) are free but not open source. Your browser downloads them once from <b id="supplies-source"></b> and keeps them.</p>
+			<p id="supplies-unstored" hidden>This browser can't keep them, so they will be downloaded again next time. Private windows and pages without https do that.</p>
+			<p>They come with id Software's license. <b>Accept &amp; deploy</b> means you accept it:</p>
+			<pre class="license" id="license" tabindex="0">Loading the license…</pre>
+		</section>
+
 		<div class="deploy-row">
 			<button class="btn" id="go" type="submit">Deploy</button>
 			<div class="loading" id="loading" hidden>
@@ -66,7 +74,7 @@
 </div>
 
 <div class="corner-controls">
-<a class="sound-toggle" id="servers" href="/play/" hidden title="Leave this game and pick another server">
+<a class="sound-toggle" id="servers" href="./" hidden title="Leave this game and pick another server">
 	<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
 	<span>Servers</span>
 </a>
@@ -91,6 +99,6 @@
 
 <pre id="log"></pre>
 
-<script type="module" src="/assets/play.js"></script>
+<script type="module" src="../assets/play.js"></script>
 </body>
 </html>

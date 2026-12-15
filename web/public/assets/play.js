@@ -1,7 +1,9 @@
 // Play page: pick a name and a browser-ready server, then start the engine.
 
-import { isValidPassword, isValidServerAddress, sanitizeName, startETJS } from '/etjs.js';
-import { fetchServers, flagLocally, isFlaggedLocally, renderColored, stripColors } from '/assets/servers.js';
+import { isValidPassword, isValidServerAddress, sanitizeName, startETJS } from '../etjs.js';
+import { findGameFiles } from '../game-files.js';
+import { siteUrl } from '../site.js';
+import { fetchServers, flagLocally, isFlaggedLocally, renderColored, stripColors, takeJoin } from './servers.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -33,7 +35,8 @@ const requested = params.get('connect')?.trim() ?? '';
 const requestedPassword = params.get('password') ?? '';
 const linkPassword = isValidPassword(requestedPassword) ? requestedPassword : '';
 const requestedValid = isValidServerAddress(requested);
-$('name').value = sanitizeName(localStorage.getItem('etjs.name') ?? '');
+const savedName = sanitizeName(localStorage.getItem('etjs.name') ?? '');
+$('name').value = savedName || `Recruit ${1000 + Math.floor(Math.random() * 9000)}`;
 if (requestedValid) {
 	$('server').value = requested;
 }
@@ -199,7 +202,7 @@ function setCurrentServer(address) {
 }
 function inviteLink() {
 	const password = currentServer === requested && linkPassword ? `&password=${encodeURIComponent(linkPassword)}` : '';
-	return `${location.origin}/play/?connect=${encodeURIComponent(currentServer)}${password}`;
+	return siteUrl(`play/?connect=${encodeURIComponent(currentServer)}${password}`);
 }
 $('invite').addEventListener('click', async () => {
 	if (!currentServer) {
@@ -377,8 +380,34 @@ function showError(message) {
 	$('status').classList.add('error');
 }
 
+// Game files: in this browser, on this site's server, or (first visit) still
+// to be downloaded, which needs their license accepted.
+let gameFiles = null;
+async function checkGameFiles() {
+	const found = await findGameFiles();
+	if (found.needsLicense && $('supplies').hidden) {
+		await showLicense(found);
+	}
+	gameFiles = found;
+}
+
+async function showLicense(found) {
+	const response = await fetch(siteUrl('assets/ET-EULA.txt'));
+	if (!response.ok) {
+		throw new Error(`License text unavailable (HTTP ${response.status})`);
+	}
+	$('license').textContent = await response.text();
+	$('supplies-size').textContent = String(Math.round(found.total / 1e6));
+	$('supplies-source').textContent = new URL(found.files[0].url).host;
+	$('supplies-unstored').hidden = found.canStore;
+	$('supplies').hidden = false;
+	$('go').textContent = 'Accept & deploy';
+}
+
 $('enlist').addEventListener('submit', async (event) => {
 	event.preventDefault();
+	// the license was on the page when the button was clicked
+	const licenseAcceptedOnClick = !$('supplies').hidden;
 	const name = sanitizeName($('name').value);
 	const server = selectedServer();
 	if (!name) {
@@ -397,8 +426,17 @@ $('enlist').addEventListener('submit', async (event) => {
 	$('loading').hidden = false;
 	$('status').classList.remove('error');
 	try {
+		if (!gameFiles) {
+			// the check at page load failed or is still running
+			await checkGameFiles();
+		}
+		if (gameFiles.needsLicense && !licenseAcceptedOnClick) {
+			throw new Error('Please read the license above, then choose Accept & deploy.');
+		}
 		window.etl = await startETJS({
 			canvas: $('canvas'),
+			gameFiles,
+			licenseAccepted: licenseAcceptedOnClick,
 			name,
 			connect: server || undefined,
 			password: server === requested ? linkPassword : '',
@@ -425,3 +463,16 @@ $('enlist').addEventListener('submit', async (event) => {
 		$('go').disabled = false;
 	}
 });
+
+// Coming from a Join button on the home page with everything in place: go.
+const joined = takeJoin();
+checkGameFiles()
+	.then(() => {
+		if (requestedValid && joined === requested && savedName && !gameFiles.needsLicense) {
+			$('enlist').requestSubmit();
+		}
+	})
+	.catch((error) => {
+		// checked again on Deploy
+		console.warn('game files:', error);
+	});

@@ -36,7 +36,8 @@ if ! command -v emcc >/dev/null 2>&1; then
 fi
 
 if [[ ! -d "$SRC_DIR" ]]; then
-  git -C "$ENGINE_DIR" fetch --depth 1 origin tag "$TAG"
+  # from upstream: our fork has no release tags
+  git -C "$ENGINE_DIR" fetch --depth 1 https://github.com/etlegacy/etlegacy.git "refs/tags/$TAG:refs/tags/$TAG"
   mkdir -p "$(dirname "$SRC_DIR")"
   git -C "$ENGINE_DIR" worktree add --detach "$SRC_DIR" "$TAG"
 fi

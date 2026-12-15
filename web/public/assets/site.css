@@ -1,24 +1,24 @@
 /* Self-hosted fonts (licenses next to the files in assets/fonts/) */
 @font-face {
 	font-family: "Stardos Stencil";
-	src: url("/assets/fonts/StardosStencil-Bold.ttf") format("truetype");
+	src: url("fonts/StardosStencil-Bold.ttf") format("truetype");
 	font-weight: 700;
 	font-display: swap;
 }
 @font-face {
 	font-family: "Stardos Stencil";
-	src: url("/assets/fonts/StardosStencil-Regular.ttf") format("truetype");
+	src: url("fonts/StardosStencil-Regular.ttf") format("truetype");
 	font-weight: 400;
 	font-display: swap;
 }
 @font-face {
 	font-family: "Black Ops One";
-	src: url("/assets/fonts/BlackOpsOne-Regular.ttf") format("truetype");
+	src: url("fonts/BlackOpsOne-Regular.ttf") format("truetype");
 	font-display: swap;
 }
 @font-face {
 	font-family: "Special Elite";
-	src: url("/assets/fonts/SpecialElite-Regular.ttf") format("truetype");
+	src: url("fonts/SpecialElite-Regular.ttf") format("truetype");
 	font-display: swap;
 }
 

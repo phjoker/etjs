@@ -1,0 +1,4 @@
+# https with an automatic certificate, in front of etjs (which compresses by itself)
+{$ETJS_DOMAIN} {
+	reverse_proxy etjs:8080
+}

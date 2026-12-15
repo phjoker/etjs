@@ -1,3 +1,5 @@
+# Runs etjs from this checkout on http://localhost:8080 (make client first).
+# For a public server with https, see deploy/.
 services:
   etjs:
     build: .
@@ -5,5 +7,6 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      # directory containing etmain/pak0.pk3, pak1.pk3, pak2.pk3
+      # optional: a folder with etmain/pak0.pk3, pak1.pk3 and pak2.pk3. Without
+      # them, each player's browser downloads the free release itself.
       - ${ETJS_DATA_DIR:-./data}:/data:ro

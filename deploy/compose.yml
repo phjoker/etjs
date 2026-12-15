@@ -1,0 +1,41 @@
+# A public etjs server with https. deploy/install.sh sets this up; by hand:
+#   echo "ETJS_DOMAIN=play.example.org" > .env && docker compose up -d
+# The domain must point at this server, with ports 80 and 443 open.
+name: etjs
+
+services:
+  etjs:
+    image: ${ETJS_IMAGE:-ghcr.io/patryk-hd/etjs:latest}
+    restart: unless-stopped
+    # only reachable through caddy, which sets X-Forwarded-For
+    expose:
+      - "8080"
+    environment:
+      ETJS_TRUST_PROXY: "1"
+      ETJS_ALLOWED_ORIGINS: ${ETJS_ALLOWED_ORIGINS:-}
+      ETJS_GAME_FILES_URL: ${ETJS_GAME_FILES_URL:-}
+    logging: &logging
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - etjs
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ETJS_DOMAIN: ${ETJS_DOMAIN:?set ETJS_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:

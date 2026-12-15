@@ -1,13 +1,14 @@
-// etjs browser loader: downloads game data, prepares the virtual filesystem,
-// routes UDP traffic through the gateway and starts the ET: Legacy engine.
+// etjs browser loader: loads the game files (game-files.js), prepares the
+// virtual filesystem, routes UDP traffic through the gateway and starts the
+// ET: Legacy engine.
 
 import createETL from './engine/etl.js';
 import { isValidPassword, isValidServerAddress, sanitizeName } from './args.js';
+import { findGameFiles, loadGameFiles } from './game-files.js';
+import { gatewayUrl, serverUrl } from './site.js';
 
 export { isValidPassword, isValidServerAddress, sanitizeName };
 
-const DATA_CACHE = 'etjs-data-v2';
-const OLD_CACHES = ['etjs-data-v1'];
 const MAX_RENDER_WIDTH = 3840;
 const MAX_RENDER_HEIGHT = 2160;
 const ENGINE_FILES = [
@@ -17,101 +18,6 @@ const ENGINE_FILES = [
 	{ path: 'legacy/ui.mp.wasm32.so', url: new URL('engine/legacy/ui.mp.wasm32.so', import.meta.url).href },
 	{ path: 'legacy/etjs_legacy_assets.pk3', url: new URL('engine/legacy/etjs_legacy_assets.pk3', import.meta.url).href },
 ];
-/**
- * Read a response body into one buffer. With a known size the buffer is
- * allocated once and filled in place (no second copy).
- */
-async function readBody(response, expectedSize, onBytes) {
-	const reader = response.body.getReader();
-	if (expectedSize > 0) {
-		const out = new Uint8Array(expectedSize);
-		let offset = 0;
-		for (;;) {
-			const { done, value } = await reader.read();
-			if (done) {
-				break;
-			}
-			if (offset + value.byteLength > expectedSize) {
-				await reader.cancel();
-				throw new Error('file is larger than expected');
-			}
-			out.set(value, offset);
-			offset += value.byteLength;
-			onBytes(value.byteLength);
-		}
-		if (offset !== expectedSize) {
-			throw new Error(`incomplete download (${offset} of ${expectedSize} bytes)`);
-		}
-		return out;
-	}
-	const chunks = [];
-	let size = 0;
-	for (;;) {
-		const { done, value } = await reader.read();
-		if (done) {
-			break;
-		}
-		chunks.push(value);
-		size += value.byteLength;
-		onBytes(value.byteLength);
-	}
-	const out = new Uint8Array(size);
-	let offset = 0;
-	for (const chunk of chunks) {
-		out.set(chunk, offset);
-		offset += chunk.byteLength;
-	}
-	return out;
-}
-
-async function openDataCache() {
-	if (!('caches' in globalThis)) {
-		return null;
-	}
-	try {
-		for (const name of OLD_CACHES) {
-			await caches.delete(name);
-		}
-		return await caches.open(DATA_CACHE);
-	} catch {
-		return null; // e.g. storage disabled in private browsing
-	}
-}
-
-/** Fetch a game data file, from Cache Storage when we already have this version. */
-async function fetchData(cache, file, onBytes) {
-	const key = `${file.url}?v=${encodeURIComponent(file.version ?? file.size)}`;
-	const cached = cache ? await cache.match(key).catch(() => undefined) : undefined;
-	if (cached) {
-		try {
-			return await readBody(cached, file.size, onBytes);
-		} catch {
-			await cache.delete(key).catch(() => {}); // damaged entry: download again
-		}
-	}
-	const response = await fetch(file.url, { cache: 'no-store' });
-	if (!response.ok || !response.body) {
-		throw new Error(`HTTP ${response.status} for ${file.path}`);
-	}
-	// store while reading: the two streams are consumed together, so the body isn't buffered twice
-	const stored = cache ? cache.put(key, response.clone()).catch((error) => console.warn(`not cached: ${file.path}`, error)) : null;
-	const bytes = await readBody(response, file.size, onBytes);
-	await stored;
-	return bytes;
-}
-
-/** Drop cached data files that are no longer in the manifest. */
-async function pruneDataCache(cache, files) {
-	if (!cache) {
-		return;
-	}
-	const keep = new Set(files.map((f) => new URL(`${f.url}?v=${encodeURIComponent(f.version ?? f.size)}`, location.href).href));
-	for (const request of await cache.keys()) {
-		if (!keep.has(request.url)) {
-			await cache.delete(request);
-		}
-	}
-}
 
 /**
  * Game code for older ET: Legacy versions (legacy/<pak>/cgame.mp.wasm32.so),
@@ -134,11 +40,10 @@ async function versionedEngineFiles() {
 
 async function fetchEngineFile(file) {
 	const response = await fetch(file.url, { cache: 'no-cache' });
-	if (!response.ok || !response.body) {
+	if (!response.ok) {
 		throw new Error(`HTTP ${response.status} for ${file.path}`);
 	}
-	// Content-Length may be the compressed size, so don't trust it as the file size
-	return readBody(response, 0, () => {});
+	return new Uint8Array(await response.arrayBuffer());
 }
 
 function mkdirs(FS, dir) {
@@ -237,7 +142,7 @@ function createAudio(muted) {
  * Route every UDP destination through the gateway: SOCKFS opens one WebSocket
  * per peer, and we point it at  <gateway>/udp/<host>/<port>.
  */
-function routeSocketsThroughGateway(Module, gatewayUrl) {
+function routeSocketsThroughGateway(Module, gateway) {
 	const sockOps = Module.SOCKFS?.websocket_sock_ops;
 	if (!sockOps) {
 		throw new Error('SOCKFS is not exported by the engine build');
@@ -248,7 +153,7 @@ function routeSocketsThroughGateway(Module, gatewayUrl) {
 			return createPeer.call(this, sock, addr, port);
 		}
 		const previous = Module.websocket.url;
-		Module.websocket.url = `${gatewayUrl}/udp/${encodeURIComponent(addr)}/${Number(port)}`;
+		Module.websocket.url = `${gateway}/udp/${encodeURIComponent(addr)}/${Number(port)}`;
 		try {
 			return createPeer.call(this, sock, addr, port);
 		} finally {
@@ -263,6 +168,8 @@ function routeSocketsThroughGateway(Module, gatewayUrl) {
  * @param {HTMLCanvasElement} options.canvas
  * @param {string} [options.name] player name
  * @param {string} [options.connect] server address to join, e.g. "1.2.3.4:27960"
+ * @param {object} [options.gameFiles] result of findGameFiles()
+ * @param {boolean} [options.licenseAccepted] the player accepted the game files' license (if needsLicense)
  * @param {string[]} [options.extraArgs] trusted engine arguments (never user input)
  * @param {boolean} [options.muted] start with sound off (see Module.etjsSetMuted)
  * @param {(text: string) => void} [options.onStatus]
@@ -281,19 +188,12 @@ export async function startETJS(options) {
 		throw new Error('That server address doesn’t look right. Use host or host:port.');
 	}
 
-	status('Loading game data list…');
-	const manifestResponse = await fetch('/data/manifest.json', { cache: 'no-cache' });
-	if (!manifestResponse.ok) {
-		throw new Error(`Game data list unavailable (HTTP ${manifestResponse.status})`);
-	}
-	const manifest = await manifestResponse.json();
-	const files = Array.isArray(manifest.files) ? manifest.files : [];
-	if (!files.some((f) => f.path === 'etmain/pak0.pk3')) {
-		throw new Error('Game data (etmain/pak0.pk3) is not available on this server.');
+	const gameFiles = options.gameFiles ?? await findGameFiles();
+	if (gameFiles.needsLicense && !options.licenseAccepted) {
+		throw new Error('The game files need their license to be accepted first.');
 	}
 
 	// Compile and start the engine runtime while the game data downloads.
-	const gatewayUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
 	const audio = createAudio(Boolean(options.muted));
 	const modulePromise = createETL({
 		canvas,
@@ -306,25 +206,17 @@ export async function startETJS(options) {
 		stdin: () => null,
 		locateFile: (file) => new URL(`engine/${file}`, import.meta.url).href,
 		// fast-download redirects (sv_wwwBaseURL) are fetched through this proxy
-		etjsDownloadProxy: new URL('/dl', location.href).href,
+		etjsDownloadProxy: serverUrl('dl'),
 	});
 	modulePromise.catch(() => {}); // reported below, after the downloads
 
-	const cache = await openDataCache();
-	const total = files.reduce((sum, f) => sum + f.size, 0);
+	const megabytes = (bytes) => Math.round(bytes / 1e6);
 	let loaded = 0;
-	const data = [];
-	for (const file of files) {
-		if (!/^[a-z0-9_]+\/[A-Za-z0-9_.-]+\.pk3$/.test(file.path)) {
-			throw new Error(`Unexpected game data file "${file.path}"`);
-		}
-		status(`Loading ${file.path}…`);
-		data.push([file.path, await fetchData(cache, file, (n) => {
-			loaded += n;
-			progress(total ? loaded / total : 1);
-		})]);
-	}
-	pruneDataCache(cache, files).catch(() => {});
+	const data = await loadGameFiles(gameFiles, (n) => {
+		loaded += n;
+		progress(loaded / gameFiles.total);
+		status(`${gameFiles.cached ? 'Loading' : 'Downloading'} game files: ${megabytes(loaded)} of ${megabytes(gameFiles.total)} MB`);
+	});
 
 	status('Loading client…');
 	const allEngineFiles = [...ENGINE_FILES, ...await versionedEngineFiles()];
@@ -360,7 +252,7 @@ export async function startETJS(options) {
 		}
 	});
 
-	routeSocketsThroughGateway(Module, gatewayUrl);
+	routeSocketsThroughGateway(Module, gatewayUrl());
 	manageMouseCapture(canvas, Module);
 
 	const [width, height] = renderSize();
@@ -496,7 +388,7 @@ function followWindowSize(Module) {
  * who actually joined that server.
  */
 function reportIncompatible(address, pak) {
-	fetch('/api/servers/incompatible', {
+	fetch(serverUrl('api/servers/incompatible'), {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ addr: address, pak }),

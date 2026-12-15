@@ -1,5 +1,7 @@
 // Live server list (from the gateway's /api/servers) and ET colour-code rendering.
 
+import { serverUrl, siteUrl } from '../site.js';
+
 // ET colour table, indexed by (code - '0') & 31.
 const ET_COLORS = [
 	'#000000', '#ff0000', '#00ff00', '#ffff00', '#0000ff', '#00ffff', '#ff00ff', '#ffffff',
@@ -66,7 +68,7 @@ export function incompatibility(server, version) {
 // The page heads preload /api/servers; this request picks that response up.
 // "no-cache" revalidates with the list's ETag, so an unchanged list is a 304.
 export async function fetchServers() {
-	const response = await fetch('/api/servers', { cache: 'no-cache' });
+	const response = await fetch(serverUrl('api/servers'), { cache: 'no-cache' });
 	if (!response.ok) {
 		throw new Error(`server list: HTTP ${response.status}`);
 	}
@@ -74,7 +76,22 @@ export async function fetchServers() {
 }
 
 export function playUrl(addr) {
-	return `/play/?connect=${encodeURIComponent(addr)}`;
+	return siteUrl(`play/?connect=${encodeURIComponent(addr)}`);
+}
+
+// The home page's Join button: the play page then starts right away if it can.
+// Kept in the tab, not in the link, so a link from elsewhere never starts a game.
+const JOIN_KEY = 'etjs.join';
+
+export function rememberJoin(addr) {
+	sessionStorage.setItem(JOIN_KEY, addr);
+}
+
+/** The server just picked on the home page, or ''. Answers once. */
+export function takeJoin() {
+	const addr = sessionStorage.getItem(JOIN_KEY) ?? '';
+	sessionStorage.removeItem(JOIN_KEY);
+	return addr;
 }
 
 // Servers this browser found running modified game code (the engine reports

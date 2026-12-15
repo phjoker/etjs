@@ -1,0 +1,84 @@
+# Publishes the etjs server image (x86 and ARM) to ghcr.io/<owner>/etjs.
+name: Image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'engine/**'
+      - 'gateway/**'
+      - 'web/**'
+      - 'scripts/build-*.sh'
+      - 'scripts/emscripten-*'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - '.github/workflows/client.yml'
+      - '.github/workflows/image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image
+  cancel-in-progress: true
+
+jobs:
+  client:
+    uses: ./.github/workflows/client.yml
+
+  image:
+    needs: client
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/etjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: client
+          path: web/public/engine
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test the server
+        run: npm ci && npm test
+        working-directory: gateway
+      - name: Build for this machine
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: etjs:test
+      - name: Try the image
+        run: |
+          docker run -d --name etjs -p 8080:8080 -e ETJS_ALLOWED_ORIGINS=https://site.example etjs:test
+          for _ in $(seq 20); do curl -fs -o /dev/null http://127.0.0.1:8080/config.js && break; sleep 1; done
+          for path in / /play/ /engine/etl.wasm /engine/legacy/versions.json /assets/ET-EULA.txt /api/servers; do
+            echo "$path" && curl -fsS -o /dev/null "http://127.0.0.1:8080$path"
+          done
+          curl -fsSi -H 'Origin: https://site.example' http://127.0.0.1:8080/api/servers | grep -i '^access-control-allow-origin: https://site.example'
+          if curl -fsSi -H 'Origin: https://other.example' http://127.0.0.1:8080/api/servers | grep -i '^access-control-allow-origin'; then exit 1; fi
+          docker logs etjs
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish for x86 and ARM
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.licenses=GPL-3.0-or-later
