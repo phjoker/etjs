@@ -4,8 +4,8 @@ One small server runs everything: the website, the server list, the gateway to
 the game servers and the map download proxy. It doesn't need the game files:
 each player's browser downloads those itself.
 
-> The installer and the image are new and haven't been run on a real server
-> yet. Please report problems in the
+> The image passes its automatic checks, but the installer is new and hasn't
+> been run on a real server yet. Please report problems in the
 > [issues](https://github.com/patryk-hd/etjs/issues).
 
 ## What you need
@@ -88,9 +88,10 @@ Remove the variable and run it again to go back to the plain home page.
 
 ## The image
 
-`ghcr.io/patryk-hd/etjs` is built by the *Image* workflow for x86 and ARM. After
-its first run, make the package public once (*your GitHub profile > Packages >
-etjs > Package settings > Change visibility*), or servers can't download it.
+`ghcr.io/patryk-hd/etjs` is built by the *Image* workflow for x86 and ARM, and
+anyone can download it. If you build it in your own fork and servers can't
+download it, make the package public (*your GitHub profile > Packages > etjs >
+Package settings > Change visibility*).
 
 To try it on your own computer:
 
