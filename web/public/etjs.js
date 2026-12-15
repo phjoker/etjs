@@ -175,6 +175,8 @@ function routeSocketsThroughGateway(Module, gateway) {
  * @param {(text: string) => void} [options.onStatus]
  * @param {(fraction: number) => void} [options.onProgress]
  * @param {(line: string) => void} [options.onLog]
+ * @param {(address: string|null) => void} [options.onServer] joined a server, or left it
+ * @param {(address: string, pak: string) => void} [options.onIncompatible] the server needs game code we don't have
  */
 export async function startETJS(options) {
 	const { canvas } = options;
@@ -289,11 +291,19 @@ export async function startETJS(options) {
 	status('');
 	Module.etjsSetMuted = audio.setMuted;
 	// the engine reports which server it joined ('' when it leaves)
-	Module.etjsOnServer = (address) => options.onServer?.(address || null);
-	// ...and servers it found running modified game code
+	let currentServer = '';
+	Module.etjsOnServer = (address) => {
+		currentServer = address;
+		options.onServer?.(address || null);
+	};
+	// ...and servers whose game code it can't run: named at once if the
+	// server's pack list shows it, else ('') found while loading its packs
 	Module.etjsOnIncompatible = (address, pak) => {
-		reportIncompatible(address, pak);
-		options.onIncompatible?.(address, pak);
+		const server = address || currentServer;
+		if (server) {
+			reportIncompatible(server, pak);
+			options.onIncompatible?.(server, pak);
+		}
 	};
 	Module.callMain(args);
 	startInputLoop(Module);
@@ -391,7 +401,7 @@ function reportIncompatible(address, pak) {
 	fetch(serverUrl('api/servers/incompatible'), {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
-		body: JSON.stringify({ addr: address, pak }),
+		body: JSON.stringify({ addr: address, pak: pak.replace(/[^\w./-]/g, '_').slice(0, 80) }),
 		keepalive: true,
 	}).catch(() => {});
 }

@@ -22,6 +22,8 @@
 //   ETJS_PUBLIC_HOST     address players use to reach the relay (required with ETJS_RELAY_PORTS)
 //   ETJS_OFFICIAL_DIR    official ET: Legacy release folder; its legacy paks are served at
 //                        /official/ for relayed games
+//   ETJS_STATE_DIR       folder for what should survive a restart: servers players reported
+//                        as not working in the browser (default .cache/gateway)
 //   ETJS_HOSTED_*        set by scripts/host.mjs for a game hosted on this machine
 
 import { createReadStream, promises as fs } from 'node:fs';
@@ -45,6 +47,7 @@ const ALLOW_PRIVATE = (process.env.ETJS_ALLOW_PRIVATE ?? (HOST === '127.0.0.1' ?
 const TRUST_PROXY = process.env.ETJS_TRUST_PROXY === '1';
 const ALLOWED_ORIGINS = (process.env.ETJS_ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
 const CLIENT_VERSION = process.env.ETJS_CLIENT_VERSION ?? 'v2.86.2';
+const STATE_DIR = path.resolve(process.env.ETJS_STATE_DIR ?? path.join(ROOT, '.cache/gateway'));
 // "etjs host" (scripts/host.mjs): the server it runs, the folder with that
 // server's legacy paks, and the fast-download URL the server advertises.
 const HOSTED_SERVERS = (process.env.ETJS_HOSTED_SERVERS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -317,7 +320,12 @@ async function shippedVersions() {
 		return [];
 	}
 }
-const serverBrowser = new ServerBrowser({ masterList, version: [CLIENT_VERSION, ...await shippedVersions()] });
+const serverBrowser = new ServerBrowser({
+	masterList,
+	version: [CLIENT_VERSION, ...await shippedVersions()],
+	reportsFile: path.join(STATE_DIR, 'incompatible-servers.json'),
+});
+await serverBrowser.loadReports();
 const downloads = new DownloadProxy({ clientAddress });
 const relay = RELAY_PORTS
 	? new Relay({ ports: [Number(RELAY_PORTS[1]), Number(RELAY_PORTS[2])], publicHost: PUBLIC_HOST, masters: DEFAULT_MASTERS, clientAddress })
@@ -333,10 +341,11 @@ const gateway = new Gateway({
 });
 
 const SERVER_ADDR = /^(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})$/;
-const MODIFIED_PAK = /^legacy\/legacy_v[A-Za-z0-9_.-]{1,80}$/;
+// any pack can bring its own cgame; the page replaces unusual characters
+const MODIFIED_PAK = /^legacy\/([A-Za-z0-9_.-]{1,80})$/;
 
 /**
- * POST /api/servers/incompatible {"addr": "ip:port", "pak": "legacy/legacy_v..."}
+ * POST /api/servers/incompatible {"addr": "ip:port", "pak": "legacy/<pack name>"}
  * The client found that a listed server runs modified game code. Accepted only
  * from our own pages, and only if this player relayed to that server in the
  * last 15 minutes, so nobody can hide servers they never joined.
@@ -363,7 +372,8 @@ async function reportIncompatible(req, res) {
 	}
 	const addr = typeof report?.addr === 'string' ? report.addr : '';
 	const pak = typeof report?.pak === 'string' ? report.pak : '';
-	if (!SERVER_ADDR.test(addr) || !MODIFIED_PAK.test(pak)) {
+	const [, pakName] = MODIFIED_PAK.exec(pak) ?? [];
+	if (!SERVER_ADDR.test(addr) || !pakName) {
 		sendText(req, res, 400, 'Bad request');
 		return;
 	}
@@ -371,7 +381,7 @@ async function reportIncompatible(req, res) {
 		sendText(req, res, 403, 'Not played');
 		return;
 	}
-	serverBrowser.flag(addr, `modified game code (${pak.split('/')[1]}.pk3)`);
+	serverBrowser.flag(addr, pakName);
 	res.writeHead(204, { 'Cache-Control': 'no-store' });
 	res.end();
 }
@@ -493,7 +503,9 @@ server.on('upgrade', (req, socket, head) => {
 	}
 });
 server.on('clientError', (error, socket) => {
-	if (socket.writable) {
+	// Browsers open spare connections. Anything written to one that timed out
+	// unused would be read as the answer to their next request: just close it.
+	if (socket.writable && error.code !== 'ERR_HTTP_REQUEST_TIMEOUT') {
 		socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
 	} else {
 		socket.destroy();

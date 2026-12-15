@@ -33,10 +33,10 @@ etjs brings the ET: Legacy engine to the browser and adds what an online game ne
 ## What works today
 
 - The ET: Legacy **v2.86.2** client (renderer1, cgame and ui) runs in Chrome and Safari through WebGL1 GL emulation.
-- It **joins live public ET: Legacy 2.86.2 servers** through the gateway and plays alongside native clients.
+- It **joins live public ET: Legacy servers** (2.86.2, 2.86.0, 2.84.0 and 2.83.2) through the gateway and plays alongside native clients.
 - **Map downloads** (`sv_wwwBaseURL`) go through the server's download proxy. Downloads through the game server also work.
 - **Live server browser** polls the master server and lists browser-ready servers first.
-- **Pure servers** work. Servers that ship their own client code (custom cgame paks, other mods) are refused with a clear message.
+- **Pure servers** work. Servers that ship their own client code (custom cgame paks, other mods) are refused with a clear message, taken off the server list for a day, and another server is offered.
 
 See [docs/STRATEGY.md](docs/STRATEGY.md) for the plan, the decisions behind it and the roadmap. Next up are the WebGL2 renderer, input and pointer lock, and full-download/bring-your-own data modes.
 
@@ -110,6 +110,7 @@ For a public server with https, see [docs/HOSTING.md](docs/HOSTING.md).
 | `ETJS_ALLOW_PRIVATE` | `1` on localhost | Let the gateway reach LAN servers |
 | `ETJS_ALLOWED_ORIGINS` | none | Comma-separated origins of other sites that may use this server (its own pages always can) |
 | `ETJS_TRUST_PROXY` | off | `1` behind a reverse proxy that sets `X-Forwarded-For` (used for per-client limits) |
+| `ETJS_STATE_DIR` | `.cache/gateway` | Keeps the servers players found not working, across restarts |
 | `ETJS_CLIENT_VERSION` | `v2.86.2` | Server version marked browser-ready |
 
 ### Security

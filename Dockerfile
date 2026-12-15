@@ -10,11 +10,14 @@ RUN cd gateway && npm ci --omit=dev --no-audit --no-fund
 COPY gateway/src gateway/src
 COPY web/public web/public
 COPY LICENSE NOTICE ./
+# what the server remembers across restarts; mount a volume here to keep it
+RUN mkdir /state && chown node:node /state
 
 ENV NODE_ENV=production \
     ETJS_HOST=0.0.0.0 \
     ETJS_PORT=8080 \
     ETJS_DATA_DIR=/data \
+    ETJS_STATE_DIR=/state \
     ETJS_POLICY=master
 EXPOSE 8080
 USER node

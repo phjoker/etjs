@@ -411,6 +411,45 @@ body.debug #log {
 	font: inherit;
 }
 
+/* The server's game code can't run here */
+.refused {
+	position: fixed;
+	inset: 0;
+	z-index: 25; /* above "click to resume" */
+	display: grid;
+	place-content: center;
+	padding: 16px;
+	background: rgb(12 14 11 / 0.75);
+}
+.refused[hidden] {
+	display: none;
+}
+.refused__card {
+	width: min(440px, 100%);
+	padding: 24px 28px;
+}
+.refused__card h2 {
+	margin: 0 0 10px;
+	font-size: 22px;
+}
+.refused__card p {
+	margin: 0 0 12px;
+}
+.refused__server {
+	display: grid;
+	gap: 2px;
+}
+.refused__actions a {
+	color: var(--paper-ink);
+}
+.refused__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 18px;
+	margin-top: 18px;
+}
+
 /* First visit: the game files and their license */
 .enlist:has(.supplies:not([hidden])) .picks {
 	max-height: 124px; /* keep the license and the button close */

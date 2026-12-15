@@ -10,7 +10,7 @@ permissions:
 env:
   EMSDK_VERSION: 7.0.5
   # older ET: Legacy versions whose servers browsers can join too
-  LEGACY_VERSIONS: v2.83.2
+  LEGACY_VERSIONS: v2.83.2 v2.84.0 v2.86.0
 
 jobs:
   build:

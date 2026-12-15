@@ -97,6 +97,21 @@ It prints `Engine version: v2.86.2` near the start and
 also downloads Emscripten's SDL2 and libjpeg ports and takes a few minutes;
 later builds take under a minute.
 
+Optional: servers on older ET: Legacy versions need that version's game code.
+Each command downloads that version's source (about 18 MB or more) and builds it:
+
+```bash
+scripts/build-legacy-version.sh v2.86.0
+```
+
+```bash
+scripts/build-legacy-version.sh v2.84.0
+```
+
+```bash
+scripts/build-legacy-version.sh v2.83.2
+```
+
 ## 5. Install the web server's packages
 
 ```bash

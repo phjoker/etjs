@@ -14,6 +14,8 @@ services:
       ETJS_TRUST_PROXY: "1"
       ETJS_ALLOWED_ORIGINS: ${ETJS_ALLOWED_ORIGINS:-}
       ETJS_GAME_FILES_URL: ${ETJS_GAME_FILES_URL:-}
+    volumes:
+      - etjs_state:/state
     logging: &logging
       options:
         max-size: 10m
@@ -37,5 +39,6 @@ services:
     logging: *logging
 
 volumes:
+  etjs_state:
   caddy_data:
   caddy_config:

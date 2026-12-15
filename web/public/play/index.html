@@ -19,6 +19,21 @@
 	<p class="capture__hint" id="capture-hint"></p>
 </div>
 
+<div class="refused" id="refused" role="dialog" aria-labelledby="refused-title" hidden>
+	<div class="paper refused__card">
+		<h2 id="refused-title">This server doesn’t work in the browser</h2>
+		<p>It runs its own version of the game code. We’ve taken it off your list.</p>
+		<div id="refused-next" hidden>
+			<p>Try this one instead:</p>
+			<p class="refused__server"><b id="refused-name"></b><span id="refused-meta"></span></p>
+		</div>
+		<div class="refused__actions">
+			<button type="button" class="btn" id="refused-join" hidden>Join this server</button>
+			<a id="refused-list" href="./">See all servers</a>
+		</div>
+	</div>
+</div>
+
 <div class="deploy" id="deploy">
 	<a class="brand deploy__top" href="../">
 		<img src="../assets/logo.svg" alt="" width="38" height="38">

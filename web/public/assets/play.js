@@ -3,7 +3,7 @@
 import { isValidPassword, isValidServerAddress, sanitizeName, startETJS } from '../etjs.js';
 import { findGameFiles } from '../game-files.js';
 import { siteUrl } from '../site.js';
-import { fetchServers, flagLocally, isFlaggedLocally, renderColored, stripColors, takeJoin } from './servers.js';
+import { fetchServers, flagLocally, isFlaggedLocally, playUrl, rememberJoin, renderColored, stripColors, takeJoin } from './servers.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -380,6 +380,32 @@ function showError(message) {
 	$('status').classList.add('error');
 }
 
+// A server whose game code we can't run: say so over the game's own error
+// screen and offer the busiest server with a free slot.
+async function offerAnotherServer(refused) {
+	if (document.pointerLockElement) {
+		document.exitPointerLock();
+	}
+	$('refused').hidden = false;
+	$('refused-list').focus();
+	const { servers } = await fetchServers();
+	const next = servers.find((s) => s.compatible && s.addr !== refused && s.players < s.max
+		&& isValidServerAddress(s.addr) && !isFlaggedLocally(s.addr));
+	if (!next) {
+		return;
+	}
+	renderColored($('refused-name'), next.name, 'paper');
+	$('refused-meta').textContent = `${next.map} · ${next.humans} playing${next.bots ? `, ${next.bots} bots` : ''}`;
+	$('refused-join').onclick = () => {
+		// a fresh page: the game files are stored, so this goes straight in
+		rememberJoin(next.addr);
+		location.assign(playUrl(next.addr));
+	};
+	$('refused-next').hidden = false;
+	$('refused-join').hidden = false;
+	$('refused-join').focus();
+}
+
 // Game files: in this browser, on this site's server, or (first visit) still
 // to be downloaded, which needs their license accepted.
 let gameFiles = null;
@@ -452,6 +478,7 @@ $('enlist').addEventListener('submit', async (event) => {
 			onIncompatible: (address) => {
 				flagLocally(address);
 				setCurrentServer(null);
+				offerAnotherServer(address).catch((error) => console.warn('server list:', error));
 			},
 		});
 		$('deploy').remove();

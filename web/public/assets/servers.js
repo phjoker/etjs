@@ -53,6 +53,10 @@ export function incompatibility(server, version) {
 	if (server.reason || isFlaggedLocally(server.addr)) {
 		return 'Modified game';
 	}
+	// also true for older versions we ship game code for
+	if (server.compatible) {
+		return '';
+	}
 	if (server.password) {
 		return 'Password';
 	}
