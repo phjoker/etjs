@@ -29,11 +29,14 @@ export async function completeDescription(connection) {
 /**
  * Send a game packet, or drop it when the line is full: like UDP, where late
  * packets are useless.
+ * @returns {boolean} whether it was sent
  */
 export function sendPacket(channel, bytes) {
 	if (channel?.readyState === 'open' && channel.bufferedAmount < MAX_QUEUED) {
 		channel.send(bytes);
+		return true;
 	}
+	return false;
 }
 
 /** Read a JSON message of the "room" channel; null if it isn't one. */

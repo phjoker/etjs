@@ -6,6 +6,7 @@ import { HOST_COMMANDS, matchCommands, matchFromLog, serverArgs } from './format
 import { meet } from './meeting.js';
 import { connectSocket, HOST_ADDRESS, playerAddress } from './packets.js';
 import { completeDescription, parseMessage, randomId, sendPacket } from './peer.js';
+import { cleanEntry, createMeter } from './report.js';
 
 const MAX_GUESTS = 24; // a few more than can play, for tabs that were left open
 const MAX_ATTEMPTS = 8; // of one guest, at a time
@@ -20,19 +21,22 @@ const ATTEMPT_MS = 30_000; // to get through
  * @param {(connected: number) => void} options.onRelays how many meeting points work
  * @param {(match: {map: string, format: string}) => void} options.onMatch the players voted for another map or format
  * @param {(message: string) => void} options.onFailed the server stopped
+ * @param {(who: string, name: string, entry: object) => void} options.onNote an entry for the match report
  * @param {(line: string) => void} [options.onLog]
  */
-export async function openRoom({ code, network, settings, onGuests, onRelays, onMatch, onFailed, onLog = () => {} }) {
+export async function openRoom({ code, network, settings, onGuests, onRelays, onMatch, onFailed, onNote, onLog = () => {} }) {
 	const worker = new Worker(new URL('server-worker.js', import.meta.url), { type: 'module' });
 	const session = randomId(); // guests of an earlier one must rejoin
 	const guests = new Map(); // by the id the guest made up
 	let toOwnGame = null;
 	let current = settings;
+	const meter = createMeter(); // the host's own game
 
 	const server = new Promise((resolve, reject) => {
 		worker.onmessage = ({ data }) => {
 			if (data.to) {
 				if (data.to === playerAddress(0)) {
+					meter.received(data.bytes.length);
 					toOwnGame?.(HOST_ADDRESS, data.bytes);
 				} else {
 					sendPacket(byAddress(data.to)?.game, data.bytes);
@@ -41,7 +45,12 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 				onLog(data.log);
 				followVotes(matchFromLog(data.log));
 			} else if (data.stats) {
-				onLog(`busy ${(100 * data.stats.load).toFixed(1)}%, longest frame ${data.stats.worst.toFixed(1)} ms`);
+				const { load, worst, late } = data.stats;
+				onLog(`busy ${(100 * load).toFixed(1)}%, longest frame ${worst.toFixed(1)} ms, latest start ${late.toFixed(1)} ms`);
+				onNote('server', 'server', {
+					time: Date.now(),
+					server: { busy: Math.round(1000 * load) / 10, longest: Math.round(10 * worst) / 10, late: Math.round(10 * late) / 10, guests: present().length },
+				});
 			} else if (data.started) {
 				resolve();
 			} else if (data.failed) {
@@ -125,10 +134,14 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 				};
 				channel.onmessage = ({ data }) => {
 					const message = parseMessage(data);
-					const name = typeof message?.name === 'string' ? sanitizeName(message.name) : '';
-					if (name && name !== guest.name) {
+					const name = typeof message?.name === 'string' ? sanitizeName(message.name) : guest.name;
+					if (name !== guest.name) {
 						guest.name = name;
 						tellGuests();
+					}
+					const entry = cleanEntry(message?.note);
+					if (entry) {
+						onNote(guest.id, guest.name, entry);
 					}
 				};
 			}
@@ -162,7 +175,7 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 				gone[1].connection?.close();
 				address = gone[1].address;
 			}
-			guest = { address, name: '', attempts: new Map() };
+			guest = { id, address, name: '', attempts: new Map() };
 			guests.set(id, guest);
 		}
 		if (!guest.attempts.has(attempt)) {
@@ -211,8 +224,13 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 		async connectGame(Module) {
 			await server;
 			const from = playerAddress(0);
-			toOwnGame = connectSocket(Module, (to, bytes) => worker.postMessage({ from, bytes }, [bytes.buffer]));
+			toOwnGame = connectSocket(Module, (to, bytes) => {
+				meter.sent(true);
+				worker.postMessage({ from, bytes }, [bytes.buffer]);
+			});
 		},
+		/** Packets of the host's own game since the last call, for the match report. */
+		network: async () => meter.take(),
 		/** Start a match on this map and format. */
 		play(match) {
 			current = { ...current, ...match };
@@ -225,11 +243,13 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 		command(name) {
 			worker.postMessage({ command: HOST_COMMANDS[name] });
 		},
+		/** Close the room: nothing of it keeps running. */
 		close() {
 			for (const { room } of present()) {
 				room.send(JSON.stringify({ closed: true }));
 			}
 			meeting.close();
+			worker.terminate();
 		},
 	};
 }

@@ -41,6 +41,17 @@ the room (they simply don't pick a team), or take turns.
   the house to wait with theirs.
 - Use one window: the game in front, nothing heavy behind it.
 
+## When you are done
+
+Click **Room**, then **Leave the match** (or leave through the game's own menu).
+The game, its sound, the match server and all connections stop, and you are back
+on the room page.
+
+If you host and friends are still in the match, you are asked first: the match
+runs on your computer, so it needs your tab. **Back to the match** puts you back
+in, **Close the room** ends it for everyone. Reopen the room later and players
+who still have the page open come back by themselves.
+
 ## For every player
 
 - Use a network cable, or 5 GHz Wi-Fi close to the router. Wi-Fi that drops
@@ -54,6 +65,25 @@ the room (they simply don't pick a team), or take turns.
   makes such a difference.
 - Open the room once before match night: the first visit downloads the original
   game files (228 MB). After that the game starts in a few seconds.
+
+## Match reports: find out why it lagged
+
+Every game notes how it runs, every 5 seconds: frame rate, delay, late and lost
+updates, the kind of connection, computer and browser, and the game's own
+warnings. With the soldier names these go to the host of the room and nobody
+else. Internet addresses, chat and the room's link are not in them. Who doesn't
+want this unticks **Help find lag** on the room page.
+
+1. **During the match**, press **Alt+L** (Option+L on a Mac) the moment something
+   feels wrong. That marks the spot in the report.
+2. **Afterwards, the host** clicks **Room**, then **Save report**. The last 10
+   matches also stay on the room page, under **Match reports**.
+3. Send that one file to whoever looks into it. It has everyone's numbers. If a
+   player lost the connection, ask for their own file too: each browser keeps its
+   own notes.
+
+To read one: `node scripts/read-report.mjs etjs-match-….json` shows the moments
+that stand out, `--all` everything.
 
 ## If someone can't connect
 

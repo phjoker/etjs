@@ -4,12 +4,13 @@
 import { config } from '../config.js';
 import { prepareFiles, sanitizeName, startETJS } from '../etjs.js';
 import { findGameFiles } from '../game-files.js';
-import { graphicsCard, PICTURES } from '../graphics.js';
+import { graphicsCard, graphicsName, PICTURES } from '../graphics.js';
 import { findFormat, findMap, FORMATS, MAPS, VOTES } from '../rooms/formats.js';
 import { joinRoom } from '../rooms/guest.js';
 import { openRoom } from '../rooms/host.js';
 import { HOST_ADDRESS, PORT } from '../rooms/packets.js';
 import { randomId } from '../rooms/peer.js';
+import { deleteReports, listReports, saveReport, startReport, takeNotes } from '../rooms/report.js';
 import { codeFromHash, newCode } from '../rooms/secret.js';
 import { siteUrl } from '../site.js';
 import { copyInvite, isMuted, keepAspect, log, showError, showLicense } from './game-ui.js';
@@ -19,6 +20,7 @@ const network = config.rooms;
 
 // What this tab remembers of its room, so a reload brings it back: for the
 // host { host: true, code, map, format }, for a guest { code, id, joined }.
+// After leaving the match also { left: why }: the page then waits for a click.
 const MEMORY = 'etjs.room';
 function recall() {
 	try {
@@ -96,16 +98,144 @@ $('canvas').addEventListener('mousedown', closePanel);
 $('capture').addEventListener('click', closePanel);
 $('invite').addEventListener('click', () => copyInvite(siteUrl(`room/#${code}`)));
 
+/** Run a command in this player's game. */
+function runCommand(text) {
+	const command = window.etl.stringToNewUTF8(text);
+	window.etl._Sys_EmscriptenCommand(command);
+	window.etl._free(command);
+}
+
 for (const { name, command } of VOTES) {
 	$('vote-what').append(new Option(name, command));
 }
 $('vote').addEventListener('submit', (event) => {
 	event.preventDefault();
-	const command = window.etl.stringToNewUTF8($('vote-what').value);
-	window.etl._Sys_EmscriptenCommand(command);
-	window.etl._free(command);
+	runCommand($('vote-what').value);
 	backToGame();
 });
+
+// ---------------------------------------------------------------- leaving
+
+// Leaving loads this page again. The browser then takes away everything of the
+// match at once: the game, its sound, the match server and all connections.
+let closing = false;
+function startOver(memory) {
+	closing = true;
+	remember(memory);
+	location.reload();
+}
+
+const whyLeft = (reason) => (/^Disconnected from server/i.test(reason) || !reason ? 'You left the match.' : `The game ended: ${reason.slice(0, 200)}`);
+
+/** The player is out of the match: left through the menu, kicked, or an error. */
+function onLeave(reason) {
+	if (closing) {
+		return;
+	}
+	if (document.pointerLockElement) {
+		document.exitPointerLock();
+	}
+	if (!hosting) {
+		// the host went away: come back when they do
+		const waiting = !connected;
+		startOver({ code, id: recall().id, joined: waiting, ...!waiting && { left: whyLeft(reason) } });
+	} else if (friendsPlaying().length) {
+		// the match goes on, on this computer's server
+		window.etl.etjsPause(true);
+		$('left').hidden = false;
+		showLeft();
+	} else {
+		closeRoom(whyLeft(reason));
+	}
+}
+const friendsPlaying = () => guests.filter(({ name }) => name);
+function showLeft() {
+	const friends = friendsPlaying().map(({ name }) => name);
+	$('left-title').textContent = friends.length ? 'Your friends are still playing' : 'Everyone has left';
+	$('left-text').textContent = friends.length
+		? `You left, but the match runs on your computer, and ${friends.join(', ')} ${friends.length === 1 ? 'is' : 'are'} still in it. Keep this tab open until they are done, or close the room for everyone.`
+		: 'Your room is still open, but nobody is in the match any more. Close it, and nothing keeps running.';
+}
+function closeRoom(why) {
+	room.close();
+	startOver({ host: true, code, ...match, left: why });
+}
+$('left-back').addEventListener('click', () => {
+	$('left').hidden = true;
+	window.etl.etjsPause(false);
+	runCommand(`connect ${HOST_ADDRESS}:${PORT}`);
+	$('canvas').focus();
+});
+$('left-close').addEventListener('click', () => closeRoom('You closed the room.'));
+$('leave').addEventListener('click', () => {
+	closePanel();
+	runCommand('disconnect');
+});
+
+if (before.left && before.code === code) {
+	$('notice').textContent = before.left;
+	$('notice').hidden = false;
+}
+
+// ---------------------------------------------------------------- match reports
+
+$('share').checked = localStorage.getItem('etjs.share') !== '0';
+$('share').addEventListener('change', () => localStorage.setItem('etjs.share', $('share').checked ? '1' : '0'));
+
+let report = null;
+let notes = null;
+async function startNotes(Module, name) {
+	report = await startReport({ role: hosting ? 'host' : 'guest', map: match.map, format: match.format });
+	$('report').hidden = false;
+	notes = takeNotes({
+		Module,
+		graphics: graphicsName(),
+		network: room.network,
+		onEntry: (entry) => {
+			report.add(hosting ? 'host' : 'me', name, entry);
+			if (!hosting) {
+				room.note(entry);
+			}
+		},
+	});
+}
+let markedTimer = 0;
+function markLag() {
+	if (!notes) {
+		return;
+	}
+	notes.mark();
+	$('marked').hidden = false;
+	clearTimeout(markedTimer);
+	markedTimer = setTimeout(() => {
+		$('marked').hidden = true;
+	}, 1500);
+}
+// capture phase, so the game never sees the shortcut
+addEventListener('keydown', (event) => {
+	if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyL') {
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		markLag();
+	}
+}, true);
+$('report-save').addEventListener('click', () => saveReport(report.id).catch((error) => console.warn('report:', error)));
+
+async function showReports() {
+	const reports = await listReports();
+	$('reports').hidden = reports.length === 0;
+	$('reports-list').replaceChildren(...reports.map(({ id, role, map, format }) => {
+		const item = document.createElement('li');
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.textContent = 'Save';
+		button.addEventListener('click', () => saveReport(id).catch((error) => console.warn('report:', error)));
+		item.append(`${new Date(id).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · ${describe({ map, format })} · ${role} `, button);
+		return item;
+	}));
+}
+$('reports-delete').addEventListener('click', () => deleteReports().then(showReports).catch((error) => console.warn('reports:', error)));
+showReports().catch((error) => console.warn('reports:', error));
 
 // ---------------------------------------------------------------- the picture
 
@@ -172,6 +302,7 @@ async function host(name) {
 		onGuests: (list) => {
 			guests = list;
 			showRoom();
+			showLeft();
 		},
 		onRelays: (connected) => {
 			$('panel-warning').hidden = connected > 0;
@@ -182,9 +313,11 @@ async function host(name) {
 			remember({ host: true, code, ...match });
 			showRoom();
 		},
+		onNote: (who, guest, entry) => report?.add(who, guest, entry),
 		onFailed: (reason) => showLost('The game server stopped', `Reload the page to open the room again. (${reason})`),
 		onLog: (line) => log(`[server] ${line}`),
 	});
+
 	$('choices').inert = true;
 	$('match').hidden = false;
 	$('host-controls').hidden = false;
@@ -193,7 +326,7 @@ async function host(name) {
 	showRoom();
 	addEventListener('pagehide', () => room.close());
 	addEventListener('beforeunload', (event) => {
-		if (guests.length) {
+		if (guests.length && !closing) {
 			event.preventDefault(); // "Leave site?": it ends the match for everyone
 		}
 	});
@@ -233,6 +366,7 @@ const STATES = {
 	closed: 'If they come back, you rejoin automatically.',
 };
 let session = '';
+let connected = false;
 
 function showLost(title, text, canCreate = false) {
 	if (document.pointerLockElement) {
@@ -256,7 +390,8 @@ async function showPing() {
 
 function onState(state) {
 	roomPing.textContent = '';
-	roomInfo.classList.toggle('room-info--ready', state === 'connected');
+	connected = state === 'connected';
+	roomInfo.classList.toggle('room-info--ready', connected);
 	if (state === 'connected') {
 		$('lost').hidden = true;
 		return;
@@ -265,6 +400,9 @@ function onState(state) {
 	roomPlayers.textContent = '';
 	if (playing) {
 		const left = state === 'closed';
+		if (left) {
+			window.etl?.etjsPause?.(true); // the page loads again when the host is back
+		}
 		showLost(left ? 'The host left the room' : 'Connection to the host lost', STATES[state], left);
 	}
 }
@@ -279,6 +417,7 @@ function onInfo(info) {
 	roomMatch.textContent = describe(info);
 	roomPlayers.textContent = players.length === 1 ? `${players[0]} is waiting for you.` : `In the room: ${players.join(', ')}`;
 	$('panel-match').textContent = describe(info);
+	Object.assign(match, { map: findMap(info.map).id, format: findFormat(info.format).id });
 	showPlayers(players);
 	if (!playing) {
 		showPing().catch(() => {});
@@ -374,10 +513,17 @@ $('enlist').addEventListener('submit', async (event) => {
 			onProgress: (fraction) => {
 				$('bar').style.width = `${Math.round(Math.min(1, fraction) * 100)}%`;
 			},
-			onLog: log,
+			onLog: (line) => {
+				log(line);
+				notes?.log(line);
+			},
+			onLeave,
 			...options,
 		});
 		playing = true;
+		if ($('share').checked) {
+			startNotes(window.etl, name).catch((error) => console.warn('no match report:', error));
+		}
 		$('deploy').remove();
 		keepAspect($('canvas'));
 		$('canvas').focus();
@@ -392,7 +538,7 @@ if (supported) {
 	checkGameFiles()
 		.then(() => {
 			// back after a reload: straight into the match
-			if (!gameFiles.needsLicense && (hosting ? linkCode : recall().joined)) {
+			if (!gameFiles.needsLicense && !before.left && (hosting ? linkCode : recall().joined)) {
 				$('enlist').requestSubmit();
 			}
 		})

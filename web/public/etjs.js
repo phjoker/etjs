@@ -171,6 +171,8 @@ function routeSocketsThroughGateway(Module, gateway) {
  * @param {(fraction: number) => void} [options.onProgress]
  * @param {(line: string) => void} [options.onLog]
  * @param {(address: string|null) => void} [options.onServer] joined a server, or left it
+ * @param {(reason: string) => void} [options.onLeave] the player is out of the match: left, kicked or an error. Without
+ *   it the game shows its own main menu
  * @param {(address: string, pak: string) => void} [options.onIncompatible] the server needs game code we don't have
  */
 export async function startETJS(options) {
@@ -261,6 +263,11 @@ export async function startETJS(options) {
 		}
 		syncer.save();
 	});
+	addEventListener('pageshow', (event) => {
+		if (event.persisted) {
+			location.reload(); // "Back" to a page that already left the match
+		}
+	});
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'hidden') {
 			syncer.save();
@@ -325,6 +332,26 @@ export async function startETJS(options) {
 			options.onIncompatible?.(server, pak);
 		}
 	};
+	if (options.onLeave) {
+		let out = false;
+		Module.etjsOnLeave = (reason) => {
+			if (!out) {
+				out = true;
+				// not from inside an engine frame
+				setTimeout(() => options.onLeave(reason.replace(/\^./g, '').trim()), 0);
+			}
+		};
+		/** Stop drawing and sound while out of the match, or go back in. */
+		Module.etjsPause = (on) => {
+			Module._Sys_EmscriptenPause(on ? 1 : 0);
+			Module.etjsPaused = on;
+			sound.setPlaying(!on);
+			if (!on) {
+				out = false;
+				startInputLoop(Module);
+			}
+		};
+	}
 	Module.callMain(args);
 	startInputLoop(Module);
 	followWindowSize(Module, options.picture);
@@ -425,6 +452,9 @@ function reportIncompatible(address, pak) {
  */
 function startInputLoop(Module) {
 	const tick = () => {
+		if (Module.etjsPaused) {
+			return;
+		}
 		let wait;
 		try {
 			wait = Module._Sys_EmscriptenTick();

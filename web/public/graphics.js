@@ -25,11 +25,19 @@ export function describeCard(name) {
 }
 
 let card = null;
+let cardName = '';
+/** What the browser calls the graphics card. */
+export function graphicsName() {
+	graphicsCard();
+	return cardName;
+}
+
 export function graphicsCard() {
 	if (!card) {
 		const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
 		const info = gl?.getExtension('WEBGL_debug_renderer_info');
-		card = gl ? describeCard(String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))) : 'none';
+		cardName = gl ? String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)) : 'none';
+		card = gl ? describeCard(cardName) : 'none';
 		gl?.getExtension('WEBGL_lose_context')?.loseContext();
 	}
 	return card;

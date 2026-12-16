@@ -51,6 +51,8 @@ While hosting, keep the tab open and stop VPNs, downloads and streams at home. T
 
 **Everyone:** network cable or 5 GHz Wi-Fi close to the router, other tabs closed, full screen (Alt+Enter). The room shows how far the host is before you join: under 50 ms is great.
 
+**Felt lag?** Press Alt+L in that moment. Afterwards the host saves a match report (**Room** button) with everyone's frame rates and delays. [What is in it](docs/HOSTING.md#match-reports-find-out-why-it-lagged)
+
 The full guide, with what to do when someone can't connect: **[Host a match with the least lag](docs/HOSTING.md)**.
 
 ## Match controls
@@ -73,7 +75,7 @@ Measured on an Apple M1 in a Chromium browser with a 60 Hz screen, two players i
 | From "Create room" to the game, files already there | about 3 s |
 | Frames | 60 of 60 a second, none late in a 15 s fight |
 | Work per frame | 1.5 to 3 ms of the 16.7 ms there are |
-| Updates from the host | 40 a second; 125 commands a second back |
+| Updates from the host | 40 a second; 120 commands a second back |
 | The match itself | about 4% of one core, at most 2 ms at a time |
 
 How it gets there is in the [dev log](docs/DEVLOG.md).
@@ -108,6 +110,7 @@ etjs does not include Enemy Territory's game data.
 | `engine/etlegacy` | ET: Legacy submodule (v2.86.2 plus the etjs Emscripten port) |
 | `scripts/build-client.sh` | Builds the game, the match server and the room rules into `web/public/engine` |
 | `scripts/pages-site.mjs` | Makes the static website |
+| `scripts/read-report.mjs` | Shows what stands out in a saved match report |
 | `web/public/` | Website (`/`), rooms (`/room/`, code in `rooms/`) and the game's loader (`etjs.js`) |
 | `gateway/` | Local web server for development, and the tests |
 | `docs/` | [Hosting and lag](docs/HOSTING.md), [running it yourself](docs/GETTING-STARTED.md), [dev log](docs/DEVLOG.md), [backlog](docs/BACKLOG.md), [strategy](docs/STRATEGY.md) |

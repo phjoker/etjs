@@ -26,6 +26,19 @@
 	</div>
 </div>
 
+<div class="refused" id="left" role="alertdialog" aria-labelledby="left-title" hidden>
+	<div class="paper refused__card">
+		<h2 id="left-title">Your friends are still playing</h2>
+		<p id="left-text"></p>
+		<div class="refused__actions">
+			<button type="button" class="btn btn--small" id="left-back">Back to the match</button>
+			<button type="button" class="btn btn--small btn--ghost" id="left-close">Close the room</button>
+		</div>
+	</div>
+</div>
+
+<p class="marked" id="marked" role="status" hidden>Noted: lag here</p>
+
 <div class="deploy" id="deploy">
 	<a class="brand deploy__top" href="../">
 		<img src="../assets/logo.svg" alt="" width="38" height="38">
@@ -36,6 +49,7 @@
 		<span class="stamp" id="stamp">Host</span>
 		<p class="overline overline--stamp">Private match · Stopwatch</p>
 		<h1 id="title">Create a room</h1>
+		<p class="notice" id="notice" role="status" hidden></p>
 		<p class="sub" id="sub">Choose a match, then send the link to your friends.</p>
 
 		<section class="room-info" id="room-info" aria-live="polite" hidden>
@@ -100,6 +114,18 @@
 
 		<label class="picture">Picture <select id="picture"></select> <small>“Fastest” helps on older computers.</small></label>
 
+		<label class="picture"><input type="checkbox" id="share"> Help find lag: note how smoothly the game runs</label>
+		<details class="advice">
+			<summary>What is noted?</summary>
+			<p>Every 5 seconds: frame rate, delay and late or lost updates. Also your soldier name, the kind of computer and browser, and the game's own warnings. Not your internet address, chat or the room's link.</p>
+			<p>The notes stay in your browser and go to the host of your room, who can save them as a file. Nobody else gets them. <b>Alt+L</b> in the game marks the moment you feel lag.</p>
+		</details>
+		<details class="advice" id="reports" hidden>
+			<summary>Match reports</summary>
+			<ul id="reports-list"></ul>
+			<button type="button" id="reports-delete">Delete all</button>
+		</details>
+
 		<p class="tip">In the game, <b>L</b> picks your team and class and <b>F3</b> says you are ready. The match starts when everyone is. In Stopwatch both teams attack once: the faster attack wins.</p>
 		<p class="room-note" id="room-note"></p>
 	</form>
@@ -155,6 +181,15 @@
 			<button type="button" class="btn btn--small" data-command="swap">Swap sides</button>
 			<button type="button" class="btn btn--small" data-command="over">Start over</button>
 		</div>
+	</section>
+	<section id="report" hidden>
+		<h2>Match report</h2>
+		<p>Felt lag? Press <b>Alt+L</b> in that moment.</p>
+		<button type="button" class="btn btn--small" id="report-save">Save report</button>
+	</section>
+	<section>
+		<h2>Done playing?</h2>
+		<button type="button" class="btn btn--small" id="leave">Leave the match</button>
 	</section>
 </aside>
 

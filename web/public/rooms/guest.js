@@ -4,6 +4,7 @@
 import { meet } from './meeting.js';
 import { connectSocket, HOST_ADDRESS } from './packets.js';
 import { completeDescription, parseMessage, randomId, sendPacket } from './peer.js';
+import { createMeter, describeRoute } from './report.js';
 
 const ASK_AGAIN_MS = 3000;
 const CONNECT_MS = 15_000;
@@ -33,6 +34,8 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 	let ended = false;
 	let hostLeft = false;
 	let toGame = null;
+	const meter = createMeter();
+	const notes = []; // for the host's match report, until they are sent
 	let reached;
 	const hostReached = new Promise((resolve) => {
 		reached = resolve;
@@ -63,6 +66,7 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 		game.binaryType = 'arraybuffer';
 		game.onmessage = ({ data }) => {
 			if (data instanceof ArrayBuffer) {
+				meter.received(data.byteLength);
 				toGame?.(HOST_ADDRESS, new Uint8Array(data));
 			}
 		};
@@ -74,6 +78,7 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 			setState('connected');
 			reached();
 			sendName();
+			sendNotes();
 		};
 		room.onclose = () => lost(mine);
 		room.onmessage = ({ data }) => {
@@ -127,9 +132,16 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 		await mine.setRemoteDescription({ type: 'answer', sdp });
 	}
 
+	/** No name yet: not in the match (or back from it). */
 	function sendName() {
-		if (name && room?.readyState === 'open') {
+		if (room?.readyState === 'open') {
 			room.send(JSON.stringify({ name }));
+		}
+	}
+
+	function sendNotes() {
+		while (notes.length && room?.readyState === 'open') {
+			room.send(notes.shift());
 		}
 	}
 
@@ -178,7 +190,18 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 		/** Connect the game once there is a connection (the `transport` of startETJS). */
 		async connectGame(Module) {
 			await hostReached;
-			toGame = connectSocket(Module, (to, bytes) => sendPacket(game, bytes));
+			toGame = connectSocket(Module, (to, bytes) => meter.sent(sendPacket(game, bytes)));
+		},
+		/** Packets and route since the last call, for the match report. */
+		network: async () => ({ ...meter.take(), ...await describeRoute(connection) }),
+		/** Give the host an entry of the match report. */
+		note(entry) {
+			const text = JSON.stringify({ note: entry });
+			if (text.length <= 4096) {
+				notes.push(text);
+				notes.splice(0, notes.length - 500);
+				sendNotes();
+			}
 		},
 		close,
 	};

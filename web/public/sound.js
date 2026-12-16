@@ -57,13 +57,13 @@ class WorkletProcessor {
  * An audio context for the engine whose output runs through our own gain node,
  * so the page can mute at any time. (SDL resumes a suspended context on every
  * click, so suspending it is not enough.)
- * @returns {Promise<{sdl: object, samples: number, setMuted: (on: boolean) => void}>}
+ * @returns {Promise<{sdl: object, samples: number, setMuted: (on: boolean) => void, setPlaying: (on: boolean) => void}>}
  *   samples: the buffer size SDL has to use
  */
 export async function createSound(muted) {
 	const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
 	if (!Context) {
-		return { sdl: {}, samples: 2048, setMuted: () => {} };
+		return { sdl: {}, samples: 2048, setMuted: () => {}, setPlaying: () => {} };
 	}
 	const context = new Context({ latencyHint: 'interactive' });
 	const gain = context.createGain();
@@ -102,6 +102,9 @@ export async function createSound(muted) {
 		samples: worklet ? BLOCK : 2048,
 		setMuted(on) {
 			gain.gain.setTargetAtTime(on ? 0 : 1, context.currentTime, 0.015);
+		},
+		setPlaying(on) {
+			(on ? context.resume() : context.suspend()).catch(() => {});
 		},
 	};
 }
