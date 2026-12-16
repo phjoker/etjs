@@ -6,10 +6,11 @@
 
 <p align="center">
   <b>Wolfenstein: Enemy Territory in your browser.</b><br>
-  ET: Legacy compiled to WebAssembly. Join live public servers alongside native players, from a browser tab.
+  Create a room, send the link, play 1v1 to 6v6 with friends. No install, no account, no server.
 </p>
 
 <p align="center">
+  <a href="https://patryk-hd.github.io/etjs/room/">Create a room</a> ·
   <a href="https://patryk-hd.github.io/etjs/">Website</a> ·
   <a href="docs/DEVLOG.md">Dev log</a> ·
   <a href="docs/GETTING-STARTED.md">Getting started</a>
@@ -23,15 +24,16 @@
 
 ---
 
-etjs brings the ET: Legacy engine to the browser and adds what an online game needs around it: a WebAssembly client, a WebSocket-to-UDP gateway, a fast-download proxy, a live server browser and a website.
+etjs brings the ET: Legacy engine to the browser, both the game and its dedicated server. A match runs in the browser of the player who creates the room, and friends connect straight to it. An optional gateway also joins the public ET: Legacy servers.
 
 > [!IMPORTANT]
-> **etjs is not hosted online yet.** To play, run it on your own computer: the [step-by-step guide](docs/GETTING-STARTED.md) covers installing the tools, building and joining a server (about 20 minutes). To host it for others, see [docs/HOSTING.md](docs/HOSTING.md).
+> **Rooms are new and need testers.** They have been tested on one computer, not yet across the internet or with full teams. Public ET: Legacy servers can't be joined from the website: for that, run etjs on your own computer ([step-by-step guide](docs/GETTING-STARTED.md)) or on a server ([docs/HOSTING.md](docs/HOSTING.md)).
 >
 > etjs does not include Enemy Territory game data. Each player's browser downloads the original packs (228 MB, once) from ET: Legacy's mirror after they accept id Software's license, or gets them from a folder you provide.
 
 ## What works today
 
+- **Rooms**: choose 1v1 to 6v6 and one of the six original maps, send the link, pick teams, press F3. Stopwatch, on ET: Legacy's competition rules (based on ETPro's). The host can start the next map for everyone.
 - The ET: Legacy **v2.86.2** client (renderer1, cgame and ui) runs in Chrome and Safari through WebGL1 GL emulation.
 - It **joins live public ET: Legacy servers** (2.86.2, 2.86.0, 2.84.0 and 2.83.2) through the gateway and plays alongside native clients.
 - **Map downloads** (`sv_wwwBaseURL`) go through the server's download proxy. Downloads through the game server also work.
@@ -41,6 +43,26 @@ etjs brings the ET: Legacy engine to the browser and adds what an online game ne
 See [docs/STRATEGY.md](docs/STRATEGY.md) for the plan, the decisions behind it and the roadmap. Next up are the WebGL2 renderer, input and pointer lock, and full-download/bring-your-own data modes.
 
 ## How it works
+
+### Rooms
+
+```
+ host's browser                                        friend's browser
+┌───────────────────────────────┐                     ┌──────────────────┐
+│ worker: dedicated server      │  WebRTC, directly   │ etl.wasm         │
+│         + qagame              │◄───────────────────►│ (the game)       │
+│ page:   etl.wasm (the game)   │                     └────────┬─────────┘
+└───────────────┬───────────────┘                              │
+                └───────► public Nostr relays ◄────────────────┘
+                     encrypted connection details only
+```
+
+- The room's code is in the link after `#`, so no web server sees it. It encrypts the connection details (AES-GCM) that both sides exchange through a few free public relays ([config.js](web/public/config.js)).
+- The game then goes straight between the players over WebRTC, unordered and without resending, like UDP. Players can see each other's internet address, and the host could cheat: play with people you know.
+- Some networks refuse direct connections. A TURN server can be added in `config.js`; none is set.
+- The room ends when the host closes the tab. After a reload it opens again and everyone rejoins.
+
+### Public servers
 
 ```
  browser                                   etjs server                     internet
@@ -61,9 +83,9 @@ See [docs/STRATEGY.md](docs/STRATEGY.md) for the plan, the decisions behind it a
 | Path | What |
 | --- | --- |
 | `engine/etlegacy` | ET: Legacy submodule (v2.86.2 plus the etjs Emscripten port) |
-| `scripts/build-client.sh` | Builds the WebAssembly client into `web/public/engine` |
+| `scripts/build-client.sh` | Builds the WebAssembly client and the room server into `web/public/engine` |
 | `gateway/` | Node server (`src/server.mjs`): WebSocket-to-UDP gateway, download proxy, server list API, static site |
-| `web/public/` | Website (`/`), game page (`/play/`), client loader (`etjs.js`) and its argument checks (`args.js`) |
+| `web/public/` | Website (`/`), rooms (`/room/`, code in `rooms/`), public servers (`/play/`), client loader (`etjs.js`) and its argument checks (`args.js`) |
 | `deploy/` | Installer and Compose file for a public server with https |
 | `docs/` | Guides, strategy, architecture decisions and roadmap |
 
@@ -89,7 +111,7 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:8080, pick a server and deploy. Add `?debug` to `/play/` to see the engine console.
+Open http://127.0.0.1:8080, then create a room or pick a server. Add `?debug` to `/room/` or `/play/` to see the engine console.
 
 ### Docker
 

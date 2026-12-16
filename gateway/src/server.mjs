@@ -70,7 +70,8 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 const { config: SITE_CONFIG } = await import(pathToFileURL(path.join(PUBLIC_DIR, 'config.js')).href);
 const PAGE_CONFIG = { ...SITE_CONFIG, relay: '', gameFiles: process.env.ETJS_GAME_FILES_URL || SITE_CONFIG.gameFiles };
 const CONFIG_JS = `export const config = ${JSON.stringify(PAGE_CONFIG)};\n`;
-const GAME_FILES_ORIGIN = new URL(PAGE_CONFIG.gameFiles).origin;
+// other sites the pages connect to
+const OUTSIDE = [new URL(PAGE_CONFIG.gameFiles).origin, ...PAGE_CONFIG.rooms.relays.map((address) => new URL(address).origin)].join(' ');
 
 // Only the stock ET data is served from the local install. The legacy mod
 // assets come from the etjs build so they match the compiled cgame/ui.
@@ -116,7 +117,7 @@ function contentSecurityPolicy(req) {
 		"style-src 'self'",
 		"img-src 'self' data:",
 		"font-src 'self'",
-		`connect-src 'self' ws://${host} wss://${host} ${GAME_FILES_ORIGIN}`,
+		`connect-src 'self' ws://${host} wss://${host} ${OUTSIDE}`,
 		"worker-src 'self'",
 		"object-src 'none'",
 		"base-uri 'none'",
@@ -441,9 +442,9 @@ async function route(req, res) {
 		res.end(req.method === 'HEAD' ? undefined : CONFIG_JS);
 		return;
 	}
-	if (url.pathname === '/play') {
+	if (url.pathname === '/play' || url.pathname === '/room') {
 		// the page's own links are relative to /play/
-		res.writeHead(302, { Location: `/play/${url.search}`, 'Cache-Control': 'no-store' });
+		res.writeHead(302, { Location: `${url.pathname}/${url.search}`, 'Cache-Control': 'no-store' });
 		res.end();
 		return;
 	}

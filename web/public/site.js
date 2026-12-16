@@ -7,9 +7,9 @@ import { config } from './config.js';
 export const SITE = new URL('.', import.meta.url);
 
 /** True when the etjs server is the one this page comes from. */
-export const OWN_SERVER = !config.relay;
+export const OWN_SERVER = config.relay === '';
 
-const SERVER = OWN_SERVER ? SITE : new URL('/', config.relay);
+const SERVER = config.relay ? new URL('/', config.relay) : SITE;
 
 /** A page or file of this site: siteUrl('play/'). */
 export const siteUrl = (path) => new URL(path, SITE).href;

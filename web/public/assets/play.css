@@ -70,6 +70,9 @@ body {
 	margin-bottom: 20px;
 }
 
+fieldset.field legend {
+	margin-bottom: 8px;
+}
 .field > span,
 .field legend {
 	font: 700 11px/1 var(--font-mono);
@@ -483,4 +486,140 @@ body.debug #log {
 	color: var(--paper-ink);
 	font: 12px/1.5 var(--font-type);
 	white-space: pre-wrap;
+}
+
+/* Rooms */
+.room-info {
+	display: grid;
+	gap: 4px;
+	margin: 0 0 22px;
+	padding: 14px 16px;
+	border: 1.5px dashed var(--paper-ink-soft);
+	font-size: 14px;
+}
+.room-info[hidden] {
+	display: none;
+}
+.room-info b {
+	font-weight: 400;
+}
+.room-info--ready {
+	border: 1.5px solid var(--paper-ink);
+	background: rgb(255 255 255 / 0.25);
+}
+.room-info--ready b {
+	font-weight: 700;
+	font-size: 20px;
+}
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.chip {
+	position: relative;
+	flex: 1 1 auto;
+	padding: 10px 14px;
+	border: 1.5px solid rgb(42 36 24 / 0.35);
+	border-radius: 2px;
+	background: rgb(255 255 255 / 0.18);
+	font-weight: 700;
+	text-align: center;
+	cursor: pointer;
+}
+.chips--maps .chip {
+	flex-basis: 30%;
+}
+.chip input {
+	position: absolute;
+	opacity: 0;
+}
+.chip:hover {
+	border-color: rgb(42 36 24 / 0.7);
+}
+.chip:has(input:checked) {
+	border-color: var(--stamp);
+	background: rgb(255 255 255 / 0.45);
+	box-shadow: 0 0 0 1px var(--stamp) inset;
+}
+.chip:has(input:focus-visible) {
+	outline: 2px solid var(--paper-ink);
+	outline-offset: 2px;
+}
+.room-note {
+	margin: 12px 0 0;
+	font-size: 12px;
+	color: var(--paper-ink-soft);
+}
+.room-panel {
+	position: fixed;
+	top: 52px;
+	right: 10px;
+	z-index: 29;
+	width: min(300px, calc(100vw - 20px));
+	max-height: calc(100vh - 70px);
+	overflow-y: auto;
+	padding: 14px 16px;
+	border: 1px solid rgb(232 220 190 / 0.35);
+	border-radius: 2px;
+	background: rgb(12 14 11 / 0.92);
+	color: var(--paper, #e8dcbe);
+	font: 13px/1.5 var(--font-mono, monospace);
+}
+.room-panel[hidden] {
+	display: none;
+}
+.room-panel h2 {
+	margin: 14px 0 6px;
+	color: var(--text-dim);
+	font: 700 11px/1 var(--font-mono);
+	letter-spacing: 0.15em;
+	text-transform: uppercase;
+}
+.room-panel p {
+	margin: 0;
+}
+.room-panel__match {
+	font-weight: 700;
+}
+#panel-warning {
+	margin-top: 8px;
+	color: var(--brass-2);
+}
+.room-panel ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.room-panel li {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.room-panel form {
+	display: grid;
+	gap: 8px;
+}
+.room-panel form[hidden] {
+	display: none;
+}
+.room-panel form h2 {
+	margin-bottom: 0;
+}
+.room-panel form p {
+	font-size: 11px;
+	color: var(--text-dim);
+}
+.room-panel label {
+	display: grid;
+	grid-template-columns: 60px 1fr;
+	align-items: center;
+}
+.room-panel select {
+	min-width: 0;
+	padding: 6px 8px;
+	border: 1px solid rgb(232 220 190 / 0.35);
+	background: #000;
+	color: inherit;
+	font: inherit;
 }

@@ -115,8 +115,8 @@ async function refresh() {
 	setTimeout(refresh, next);
 }
 
-// the GitHub Pages copy has no server board and no gateway to ask
-if (!('static' in document.documentElement.dataset)) {
+// a site without an etjs server has no server board (scripts/pages-site.mjs)
+if ($('servers')) {
 	for (const id of ['filter', 'only-ready', 'hide-empty']) {
 		$(id).addEventListener('input', render);
 	}

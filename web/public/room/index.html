@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Room · etjs</title>
+<meta name="description" content="Play Enemy Territory with friends, 1v1 to 6v6, straight from your browsers. Free, no install, no server.">
+<meta name="theme-color" content="#0c0e0b">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/play.css">
+</head>
+<body>
+<canvas id="canvas" tabindex="-1"></canvas>
+
+<div class="capture" id="capture" hidden>
+	<button type="button" class="btn capture__btn" id="capture-btn">Click to resume</button>
+	<p class="capture__hint" id="capture-hint"></p>
+</div>
+
+<div class="refused" id="lost" role="alertdialog" aria-labelledby="lost-title" hidden>
+	<div class="paper refused__card">
+		<h2 id="lost-title"></h2>
+		<p id="lost-text"></p>
+		<div class="refused__actions"><a href="./" id="lost-new" hidden>Create your own room</a></div>
+	</div>
+</div>
+
+<div class="deploy" id="deploy">
+	<a class="brand deploy__top" href="../">
+		<img src="../assets/logo.svg" alt="" width="38" height="38">
+		<span><b>ETJS</b><small>Back to HQ</small></span>
+	</a>
+
+	<form class="paper enlist" id="enlist">
+		<span class="stamp" id="stamp">Host</span>
+		<p class="overline overline--stamp">Private match · Stopwatch</p>
+		<h1 id="title">Create a room</h1>
+		<p class="sub" id="sub">Choose a match, then send the link to your friends.</p>
+
+		<section class="room-info" id="room-info" aria-live="polite" hidden>
+			<b id="room-match"></b>
+			<span id="room-players"></span>
+		</section>
+
+		<label class="field">
+			<span>Soldier name</span>
+			<input type="text" id="name" maxlength="35" autocomplete="nickname" spellcheck="false" required placeholder="e.g. Sgt. Ryan">
+		</label>
+
+		<div id="choices">
+			<fieldset class="field">
+				<legend>Teams</legend>
+				<div class="chips" id="formats"></div>
+			</fieldset>
+			<fieldset class="field">
+				<legend>Map</legend>
+				<div class="chips chips--maps" id="maps"></div>
+			</fieldset>
+		</div>
+
+		<section class="supplies" id="supplies" aria-labelledby="supplies-title" hidden>
+			<h2 id="supplies-title">First time here: get the game files</h2>
+			<p>The original maps, models and sounds (<span id="supplies-size"></span>&nbsp;MB) are free but not open source. Your browser downloads them once from <b id="supplies-source"></b> and keeps them.</p>
+			<p id="supplies-unstored" hidden>This browser can't keep them, so they will be downloaded again next time. Private windows and pages without https do that.</p>
+			<p>They come with id Software's license. The button below means you accept it:</p>
+			<pre class="license" id="license" tabindex="0">Loading the license…</pre>
+		</section>
+
+		<div class="deploy-row">
+			<button class="btn" id="go" type="submit">Deploy</button>
+			<div class="loading" id="loading" hidden>
+				<div class="bar"><i id="bar"></i></div>
+				<div id="status"></div>
+			</div>
+		</div>
+
+		<p class="tip">In the game, <b>L</b> picks your team and class and <b>F3</b> says you are ready. The match starts when everyone is. In Stopwatch both teams attack once: the faster attack wins.</p>
+		<p class="room-note" id="room-note"></p>
+	</form>
+</div>
+
+<div class="corner-controls">
+<button type="button" class="sound-toggle" id="room-button" aria-expanded="false" hidden title="Players and map">
+	<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+	<span>Room</span>
+</button>
+<button type="button" class="sound-toggle" id="invite" hidden title="Copy a link that brings friends to this room">
+	<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+	<span id="invite-label">Invite</span>
+</button>
+<button type="button" class="sound-toggle" id="fullscreen" aria-pressed="false" title="Full screen (Alt+Enter)">
+	<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+	<span id="fullscreen-label">Full screen</span>
+</button>
+<button type="button" class="sound-toggle" id="sound" aria-pressed="false" title="Mute sound (Alt+M)">
+	<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="cross" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+	<span id="sound-label">Sound on</span>
+</button>
+</div>
+
+<div class="invite-box" id="invite-box" hidden>
+	<p>Send this link to your friends:</p>
+	<input type="text" id="invite-link" readonly aria-label="Invite link">
+</div>
+
+<aside class="room-panel" id="room-panel" aria-label="Room" hidden>
+	<p class="room-panel__match" id="panel-match"></p>
+	<p id="panel-warning" hidden></p>
+	<h2>Players</h2>
+	<ul id="panel-players"></ul>
+	<form id="match" hidden>
+		<h2>Next match</h2>
+		<label>Map <select id="match-map"></select></label>
+		<label>Teams <select id="match-format"></select></label>
+		<button class="btn btn--small" type="submit">Start now</button>
+		<p>This ends the match being played. Everyone stays in the room.</p>
+	</form>
+</aside>
+
+<pre id="log"></pre>
+
+<script type="module" src="../assets/room.js"></script>
+</body>
+</html>

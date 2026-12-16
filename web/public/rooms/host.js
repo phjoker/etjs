@@ -1,0 +1,199 @@
+// The host's side of a room: runs the game server in a worker and connects
+// every guest to it.
+
+import { sanitizeName } from '../args.js';
+import { matchCommands, serverArgs } from './formats.js';
+import { meet } from './meeting.js';
+import { connectSocket, HOST_ADDRESS, playerAddress } from './packets.js';
+import { completeDescription, parseMessage, randomId, sendPacket } from './peer.js';
+
+const MAX_GUESTS = 24; // a few more than can play, for tabs that were left open
+
+/**
+ * @param {object} options
+ * @param {string} options.code the room's code
+ * @param {{relays: string[], iceServers: object[]}} options.network
+ * @param {{host: string, map: string, format: string}} options.settings
+ * @param {(guests: {name: string}[]) => void} options.onGuests someone came or left
+ * @param {(connected: number) => void} options.onRelays how many meeting points work
+ * @param {(message: string) => void} options.onFailed the server stopped
+ * @param {(line: string) => void} [options.onLog]
+ */
+export async function openRoom({ code, network, settings, onGuests, onRelays, onFailed, onLog = () => {} }) {
+	const worker = new Worker(new URL('server-worker.js', import.meta.url), { type: 'module' });
+	const session = randomId(); // guests of an earlier one must rejoin
+	const guests = new Map(); // by the id the guest made up
+	let toOwnGame = null;
+	let current = settings;
+
+	const server = new Promise((resolve, reject) => {
+		worker.onmessage = ({ data }) => {
+			if (data.to) {
+				if (data.to === playerAddress(0)) {
+					toOwnGame?.(HOST_ADDRESS, data.bytes);
+				} else {
+					sendPacket(byAddress(data.to)?.game, data.bytes);
+				}
+			} else if (data.log !== undefined) {
+				onLog(data.log);
+			} else if (data.stats) {
+				onLog(`busy ${(100 * data.stats.load).toFixed(1)}%, longest frame ${data.stats.worst.toFixed(1)} ms`);
+			} else if (data.started) {
+				resolve();
+			} else if (data.failed) {
+				onFailed(data.failed);
+				reject(new Error(data.failed));
+			}
+		};
+		worker.onerror = (event) => {
+			onFailed(event.message);
+			reject(new Error(event.message || 'The game server could not be loaded.'));
+		};
+	});
+	server.catch(() => {}); // reported by connectGame() and onFailed
+
+	const byAddress = (address) => [...guests.values()].find((guest) => guest.address === address);
+	const present = () => [...guests.values()].filter((guest) => guest.room?.readyState === 'open');
+
+	function tellGuests() {
+		const names = [current.host, ...present().filter((guest) => guest.name).map((guest) => guest.name)];
+		const text = JSON.stringify({ info: { ...current, session, players: names } });
+		for (const { room } of present()) {
+			room.send(text);
+		}
+		onGuests(present().map(({ name }) => ({ name })));
+	}
+
+	async function answer(guest, attempt, sdp) {
+		const connection = new RTCPeerConnection({ iceServers: network.iceServers });
+		guest.connection?.close();
+		Object.assign(guest, { connection, attempt, game: null, room: null });
+		connection.ondatachannel = ({ channel }) => {
+			channel.binaryType = 'arraybuffer';
+			if (channel.label === 'game') {
+				guest.game = channel;
+				try {
+					// straight to the server: guests don't wait for this page to draw its own game
+					worker.postMessage({ channel, from: guest.address }, [channel]);
+					guest.game = null;
+				} catch {
+					// this browser can't hand channels over: pass the packets along
+					channel.onmessage = ({ data }) => {
+						if (data instanceof ArrayBuffer) {
+							worker.postMessage({ from: guest.address, bytes: new Uint8Array(data) }, [data]);
+						}
+					};
+				}
+			} else if (channel.label === 'room') {
+				guest.room = channel;
+				channel.onopen = tellGuests;
+				channel.onclose = () => {
+					if (guest.room === channel) {
+						tellGuests();
+					}
+				};
+				channel.onmessage = ({ data }) => {
+					const message = parseMessage(data);
+					if (typeof message?.name === 'string') {
+						guest.name = sanitizeName(message.name);
+						tellGuests();
+					}
+				};
+			}
+		};
+		connection.onconnectionstatechange = () => {
+			// the guest starts over by itself; keep its player address
+			if (connection.connectionState === 'failed' && guest.connection === connection) {
+				connection.close();
+				tellGuests();
+			}
+		};
+		await connection.setRemoteDescription({ type: 'offer', sdp });
+		await connection.setLocalDescription(await connection.createAnswer());
+		return completeDescription(connection);
+	}
+
+	async function onOffer({ id, attempt, sdp }) {
+		if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id) || typeof attempt !== 'string' || typeof sdp !== 'string') {
+			return;
+		}
+		let guest = guests.get(id);
+		if (!guest) {
+			let address = playerAddress(guests.size + 1);
+			if (guests.size >= MAX_GUESTS) {
+				const gone = [...guests].find(([, { room }]) => room?.readyState !== 'open');
+				if (!gone) {
+					await meeting.send({ full: id });
+					return;
+				}
+				guests.delete(gone[0]);
+				gone[1].connection?.close();
+				address = gone[1].address;
+			}
+			guest = { address, name: '' };
+			guests.set(id, guest);
+		}
+		if (guest.attempt !== attempt) {
+			guest.answer = answer(guest, attempt, sdp);
+		}
+		// the guest repeats its offer until this reaches it
+		const reply = await guest.answer;
+		if (guest.attempt === attempt) {
+			await meeting.send({ answer: id, attempt, sdp: reply });
+		}
+	}
+
+	const meeting = await meet({
+		code,
+		relays: network.relays,
+		onRelays,
+		onMessage: (message) => {
+			if (message.offer) {
+				onOffer(message.offer).catch((error) => console.warn('a guest could not be answered:', error));
+			}
+		},
+	});
+
+	return {
+		/**
+		 * Start the server.
+		 * @param {[string, Blob][]} packs the original game packs, by path
+		 * @param {Uint8Array} assets etjs_legacy_assets.pk3
+		 */
+		async startServer(packs, assets) {
+			const response = await fetch(new URL('../engine/server/qagame.mp.wasm32.so', import.meta.url), { cache: 'no-cache' });
+			if (!response.ok) {
+				throw new Error(`The game server could not be loaded (HTTP ${response.status}).`);
+			}
+			const gameCode = new Uint8Array(await response.arrayBuffer());
+			worker.postMessage({
+				start: {
+					packs: packs.map(([path, data]) => ({ name: path.split('/').pop(), data })),
+					files: [['qagame.mp.wasm32.so', gameCode], ['etjs_legacy_assets.pk3', assets]],
+					args: serverArgs(current),
+				},
+			});
+			await server;
+		},
+		/** Connect the host's own game (the `transport` of startETJS). */
+		async connectGame(Module) {
+			await server;
+			const from = playerAddress(0);
+			toOwnGame = connectSocket(Module, (to, bytes) => worker.postMessage({ from, bytes }, [bytes.buffer]));
+		},
+		/** Start a match on this map and format. */
+		play(match) {
+			current = { ...current, ...match };
+			for (const command of matchCommands(current)) {
+				worker.postMessage({ command });
+			}
+			tellGuests();
+		},
+		close() {
+			for (const { room } of present()) {
+				room.send(JSON.stringify({ closed: true }));
+			}
+			meeting.close();
+		},
+	};
+}

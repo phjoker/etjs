@@ -171,6 +171,9 @@ function routeSocketsThroughGateway(Module, gateway) {
  * @param {object} [options.gameFiles] result of findGameFiles()
  * @param {boolean} [options.licenseAccepted] the player accepted the game files' license (if needsLicense)
  * @param {string[]} [options.extraArgs] trusted engine arguments (never user input)
+ * @param {(Module: object) => Promise<void>} [options.transport] carries the packets instead of the gateway (rooms/)
+ * @param {(packs: [string, Uint8Array][], engineFiles: [string, Uint8Array][]) => void} [options.onFiles] all files are
+ *   here; copy what you need before returning, the engine takes them over
  * @param {boolean} [options.muted] start with sound off (see Module.etjsSetMuted)
  * @param {(text: string) => void} [options.onStatus]
  * @param {(fraction: number) => void} [options.onProgress]
@@ -221,8 +224,11 @@ export async function startETJS(options) {
 	});
 
 	status('Loading client…');
-	const allEngineFiles = [...ENGINE_FILES, ...await versionedEngineFiles()];
+	// rooms run our own version
+	const allEngineFiles = [...ENGINE_FILES, ...options.transport ? [] : await versionedEngineFiles()];
 	const engineFiles = await Promise.all(allEngineFiles.map(async (file) => [file.path, await fetchEngineFile(file)]));
+
+	options.onFiles?.(data, engineFiles);
 
 	status('Starting engine…');
 	const Module = await modulePromise;
@@ -254,7 +260,12 @@ export async function startETJS(options) {
 		}
 	});
 
-	routeSocketsThroughGateway(Module, gatewayUrl());
+	if (options.transport) {
+		status('Connecting…');
+		await options.transport(Module);
+	} else {
+		routeSocketsThroughGateway(Module, gatewayUrl());
+	}
 	manageMouseCapture(canvas, Module);
 
 	const [width, height] = renderSize();
@@ -300,7 +311,7 @@ export async function startETJS(options) {
 	// server's pack list shows it, else ('') found while loading its packs
 	Module.etjsOnIncompatible = (address, pak) => {
 		const server = address || currentServer;
-		if (server) {
+		if (server && !options.transport) {
 			reportIncompatible(server, pak);
 			options.onIncompatible?.(server, pak);
 		}

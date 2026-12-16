@@ -1,0 +1,55 @@
+// What a room can play: the six maps of the original game, 1v1 to 6v6, on
+// ET: Legacy's competition rules (based on the ETPro ones): Stopwatch, where
+// both teams attack once and the faster one wins. The etjs* rules are made by
+// scripts/build-client.sh.
+
+import { PORT } from './packets.js';
+
+export const FORMATS = [
+	{ id: '1v1', side: 1, rules: 'etjs1' },
+	{ id: '2v2', side: 2, rules: 'etjs2' },
+	{ id: '3v3', side: 3, rules: 'legacy3' },
+	{ id: '4v4', side: 4, rules: 'etjs4' },
+	{ id: '5v5', side: 5, rules: 'legacy5' },
+	{ id: '6v6', side: 6, rules: 'legacy6' },
+];
+
+export const MAPS = [
+	{ id: 'radar', name: 'Würzburg Radar' },
+	{ id: 'oasis', name: 'Siwa Oasis' },
+	{ id: 'goldrush', name: 'Gold Rush' },
+	{ id: 'battery', name: 'Seawall Battery' },
+	{ id: 'fueldump', name: 'Fuel Dump' },
+	{ id: 'railgun', name: 'Rail Gun' },
+];
+
+const SPECTATORS = 4;
+/** Player slots of the server: fixed while it runs, so enough for any format. */
+export const SLOTS = 12 + SPECTATORS;
+
+export const findFormat = (id) => FORMATS.find((format) => format.id === id) ?? FORMATS[2];
+export const findMap = (id) => MAPS.find((map) => map.id === id) ?? MAPS[0];
+
+/** Engine arguments of a room's server. Only known values get in here. */
+export function serverArgs({ map, format }) {
+	const settings = {
+		ttycon: 0,
+		dedicated: 1,
+		fs_basepath: '/etl',
+		fs_homepath: '/home',
+		net_port: PORT,
+		sv_hostname: 'etjs room',
+		sv_maxclients: SLOTS,
+		sv_allowDownload: 0, // every player has the same files
+		sv_advert: 0, // a private room: not on any server list
+		g_minGameClients: 2, // "waiting on 2 players" before anyone has picked a team
+		g_customConfig: findFormat(format).rules,
+	};
+	return [
+		...Object.entries(settings).flatMap(([name, value]) => ['+set', name, String(value)]),
+		'+map', findMap(map).id,
+	];
+}
+
+/** Server commands that start a (new) match. */
+export const matchCommands = ({ map, format }) => [`set g_customConfig ${findFormat(format).rules}`, `map ${findMap(map).id}`];

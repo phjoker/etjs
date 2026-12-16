@@ -1,5 +1,8 @@
 # Host etjs on a server
 
+> Rooms with friends need no server: they work on the website as it is. A server
+> adds the public ET: Legacy servers.
+
 One small server runs everything: the website, the server list, the gateway to
 the game servers and the map download proxy. It doesn't need the game files:
 each player's browser downloads those itself.

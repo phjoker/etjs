@@ -60,7 +60,7 @@ jobs:
         run: |
           docker run -d --name etjs -p 8080:8080 -e ETJS_ALLOWED_ORIGINS=https://site.example etjs:test
           for _ in $(seq 20); do curl -fs -o /dev/null http://127.0.0.1:8080/config.js && break; sleep 1; done
-          for path in / /play/ /engine/etl.wasm /engine/legacy/versions.json /assets/ET-EULA.txt /api/servers; do
+          for path in / /play/ /room/ /engine/etl.wasm /engine/server/etlded.wasm /engine/legacy/versions.json /assets/ET-EULA.txt /api/servers; do
             echo "$path" && curl -fsS -o /dev/null "http://127.0.0.1:8080$path"
           done
           curl -fsSi -H 'Origin: https://site.example' http://127.0.0.1:8080/api/servers | grep -i '^access-control-allow-origin: https://site.example'

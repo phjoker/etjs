@@ -1,8 +1,11 @@
 # Getting started: play etjs on your computer
 
-etjs is not hosted online yet. To play, you run it on your own computer: a
-small web server that serves the game to your browser and connects it to the
-public ET: Legacy servers. This guide takes you from nothing to a running game.
+**To play with friends you need none of this:** create a room on the
+[website](https://patryk-hd.github.io/etjs/room/) and send them the link.
+
+This guide is for joining the public ET: Legacy servers, or working on etjs. You
+run it on your own computer: a small web server that serves the game to your
+browser and connects it to those servers.
 
 **Time:** about 20 minutes, most of it downloads.
 **Disk space:** about 2 GB (tools ~1.2 GB, etjs ~0.5 GB, game files 228 MB in the browser).

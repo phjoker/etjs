@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build the ET: Legacy WebAssembly client (engine + legacy cgame/ui side modules).
+# Build the ET: Legacy WebAssembly client (engine + legacy cgame/ui side modules)
+# and the dedicated server that runs in the browser of a room's host.
 set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -33,6 +34,11 @@ emcmake cmake -S "$ENGINE_DIR" -B "$BUILD_DIR" -G Ninja \
 
 cmake --build "$BUILD_DIR" --parallel
 
+emcmake cmake -S "$ENGINE_DIR" -B "$BUILD_DIR-server" -G Ninja \
+  -DCMAKE_BUILD_TYPE="$BUILD_TYPE" -DETL_EM_SERVER=ON
+
+cmake --build "$BUILD_DIR-server" --parallel
+
 mkdir -p "$DIST_DIR/legacy"
 cp "$BUILD_DIR/etl.js" "$BUILD_DIR/etl.wasm" "$DIST_DIR/"
 cp "$BUILD_DIR/legacy/cgame.mp.wasm32.so" "$BUILD_DIR/legacy/ui.mp.wasm32.so" "$DIST_DIR/legacy/"
@@ -47,7 +53,29 @@ cp -R "$ENGINE_DIR/etmain/." "$STAGE/"
 if [[ -f "$BUILD_DIR/etmain/ui/version_generated.h" ]]; then
   cp "$BUILD_DIR/etmain/ui/version_generated.h" "$STAGE/ui/"
 fi
+# Room formats ET: Legacy has no rules for, from the closest ones it has. Its
+# 1on1 rules are for special maps: field ops only, so nobody could do the
+# objectives of the original maps.
+room_rules() { # <players a side> <rules they come from>
+  sed -e "s/^configname .*/configname \"^1etjs ^7rooms ^2${1}on${1}\"/" -e "s/legacy$2\.log/etjs$1.log/" \
+    "$STAGE/configs/legacy$2.config" > "$STAGE/configs/etjs$1.config"
+}
+room_rules 1 3
+room_rules 2 3
+room_rules 4 5
+# A pure server wants to see its game code in a pak. The code itself is never
+# loaded from one in the browser, so these are only markers.
+for module in cgame ui; do
+  echo "etjs loads this from legacy/$module.mp.wasm32.so" > "$STAGE/$module.mp.wasm32.so"
+done
 # The .cfg files (default.cfg, presets) are included: in the browser, scripts
 # are only executed from paks in fs_basepath, never from downloaded ones.
+# The same date on every file, so the same content gives the same pak.
+find "$STAGE" -exec touch -t 202001010000 {} +
 (cd "$STAGE" && zip -qr -X "$ASSETS_PK3" . -x 'changelogs/*')
+
+# The server's files; its game code and start-up go in the worker of a room.
+mkdir -p "$DIST_DIR/server"
+cp "$BUILD_DIR-server/etlded.js" "$BUILD_DIR-server/etlded.wasm" "$DIST_DIR/server/"
+cp "$BUILD_DIR-server/legacy/qagame.mp.wasm32.so" "$DIST_DIR/server/"
 echo "Client build copied to $DIST_DIR"

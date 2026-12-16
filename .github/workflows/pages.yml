@@ -1,9 +1,9 @@
-# Publishes the website to GitHub Pages.
+# Publishes the website to GitHub Pages: rooms that run in players' browsers.
 #
 # With the repository variable ETJS_RELAY_URL (Settings > Secrets and variables
 # > Actions > Variables) set to a running etjs server, e.g.
-# https://play.example.org, this is the playable site (see docs/HOSTING.md).
-# Without it, only the home page, which says how to run etjs yourself.
+# https://play.example.org, the site also joins public ET: Legacy servers
+# (see docs/HOSTING.md).
 name: Pages
 
 on:
@@ -28,12 +28,10 @@ concurrency:
 
 jobs:
   client:
-    if: vars.ETJS_RELAY_URL != ''
     uses: ./.github/workflows/client.yml
 
   deploy:
     needs: client
-    if: ${{ !cancelled() && (needs.client.result == 'success' || needs.client.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -49,8 +47,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - if: vars.ETJS_RELAY_URL != ''
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: client
           path: web/public/engine
