@@ -90,8 +90,8 @@ What to know:
 - **The link is the key.** Anyone it is forwarded to can join, so send it in a
   private chat. If it got out, create a new room: it has a new link.
 - **Players can see each other's internet address**, as with any direct
-  connection. The relays and the servers that help to connect see the address of
-  whoever uses them, but not who plays with whom or anything in the match.
+  connection. The relays also see the addresses of whoever uses them, and which of
+  them meet in the same room, but not its link, names or anything in the match.
 - **The host runs the match** and could cheat. Play with people you trust.
 
 ## Match controls
