@@ -1,113 +1,98 @@
-# Host etjs on a server
+# Host a match with the least lag
 
-> Rooms with friends need no server: they work on the website as it is. A server
-> adds the public ET: Legacy servers.
+In etjs a match runs in the browser of the player who creates the room. Everyone
+else connects straight to them. There is no server in between, so two things
+decide how the match feels: **who hosts**, and **each player's own connection**.
 
-One small server runs everything: the website, the server list, the gateway to
-the game servers and the map download proxy. It doesn't need the game files:
-each player's browser downloads those itself.
+## Who should create the room?
 
-> The image passes its automatic checks, but the installer is new and hasn't
-> been run on a real server yet. Please report problems in the
-> [issues](https://github.com/patryk-hd/etjs/issues).
+Pick the player with, in this order:
 
-## What you need
+1. **The best line.** A network cable instead of Wi-Fi, and 5 Mbit/s of upload
+   or more. The host sends the match to every player 40 times a second. Upload
+   matters, download hardly does. We estimate 2 to 3 Mbit/s at most for a full
+   6v6, and far less for small teams; the rest is headroom.
+2. **The most central place.** Delay grows with distance. Players in London,
+   Berlin and Warsaw? The one in Berlin hosts.
+3. **A fast computer** with Chrome or Edge. The match itself needs little
+   (about 4% of one core of an Apple M1 with two players), but the host usually
+   plays on the same computer.
 
-- A server with a public IPv4 address, running Ubuntu or Debian, x86 or ARM.
-  One core and 1 GB of memory should be plenty.
-- TCP ports **80** and **443** open.
-- Optional: a domain name that points at the server. Without one, the installer
-  uses a free `<your-ip>.sslip.io` name.
+Not sure? Let two players try. Friends see their delay to the host on the room
+page before they join, for example "24 ms to the host and back: great".
 
-Traffic: the game itself is small (very roughly 35 MB per player per hour).
-Maps that players download on the way into a server pass through yours, often
-hundreds of MB per new player, so prefer a provider with generous traffic.
+| To the host and back | How it feels |
+| --- | --- |
+| under 50 ms | great |
+| 50 to 90 ms | good |
+| 90 to 140 ms | playable, but aiming gets harder |
+| over 140 ms | slow: try a host closer to you |
 
-### Oracle Cloud's free tier
+**The host has no delay of their own.** That is a small advantage, as with every
+game hosted by a player. For a fair match, let someone who only watches create
+the room (they simply don't pick a team), or take turns.
 
-As of December 2026, Oracle's
-[Always Free allowance](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)
-includes ARM servers with up to 2 cores and 12 GB of memory in total, and 10 TB
-of outbound traffic a month. That is plenty.
+## While you host
 
-1. Sign up, and pick a *home region* close to your players. Free servers only
-   exist in that region.
-2. *Compute > Instances > Create instance*: image *Canonical Ubuntu*, shape
-   *Ampere VM.Standard.A1.Flex* with 1 core and 2 GB.
-3. In the network part, create a new network with a *public* subnet and assign a
-   public IPv4 address. Download the SSH private key.
-4. *Networking > Virtual cloud networks > your network > Security lists >
-   Default*: add ingress rules from `0.0.0.0/0` for TCP 80 and 443.
-5. Connect with `ssh -i <key file> ubuntu@<public ip>`.
+- Keep the tab open. Closing it ends the room. After a reload the room opens
+  again with the same link, and everyone rejoins, but the match starts over.
+- Plug in the laptop, and stop it from going to sleep.
+- Turn off VPNs, downloads, uploads, cloud backups and streams, and ask others in
+  the house to wait with theirs.
+- Use one window: the game in front, nothing heavy behind it.
 
-"Out of host capacity" means the region has no free ARM servers right now: try
-another availability domain or try later. Oracle may also reclaim a free server
-whose processor, network and memory use all stay under 20% for 7 days, which is
-possible while few people play.
+## For every player
 
-## Install
+- Use a network cable, or 5 GHz Wi-Fi close to the router. Wi-Fi that drops
+  packets feels worse than a longer distance.
+- Use Chrome or Edge on a desktop or laptop, plugged in, with other tabs closed.
+- Play in full screen (Alt+Enter). On a 120 Hz screen or faster the game draws
+  more frames.
+- Older computer? Set **Picture** to **Fastest** on the room page. If that page
+  warns that the browser draws without your graphics card, turn on "Use graphics
+  acceleration when available" in the browser's settings first. Nothing else
+  makes such a difference.
+- Open the room once before match night: the first visit downloads the original
+  game files (228 MB). After that the game starts in a few seconds.
 
-On the server:
+## If someone can't connect
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/patryk-hd/etjs/main/deploy/install.sh -o install.sh
-```
+A few networks, mostly at offices and schools and on mobile data, don't allow
+direct connections between players. Try these, in this order:
 
-```bash
-sudo bash install.sh
-```
+1. Let another player create the room.
+2. Turn off the VPN, or try another network.
 
-With your own domain:
+## Match controls
 
-```bash
-sudo bash install.sh --domain play.example.org
-```
+The rules are ET: Legacy's competition rules, which are based on ETPro's. Their
+controls are all there. The **Room** button above the game has the common ones.
 
-It installs Docker if needed, puts the setup in `/opt/etjs`, gets an https
-certificate and prints the address to play at.
+| What | Keys and commands | Who |
+| --- | --- | --- |
+| Ready, not ready | F3, F4 | every player; the match starts when all are ready |
+| Vote yes, no | F1, F2 | players in a team; more than half must say yes |
+| Pick a team and class | L | everyone |
+| Pause, go on | `/pause`, `/unpause` | a team, a few times a match |
+| Ready the whole team | `/readyteam` | players in a team |
+| Lock the team | `/lock`, `/unlock` | players in a team |
 
-**Update:** run `sudo bash install.sh` again. It keeps your settings.
-**Logs:** `cd /opt/etjs && sudo docker compose logs -f`.
-**Remove:** `cd /opt/etjs && sudo docker compose down -v`.
+**Votes** (Room button, Esc menu, or the console):
 
-## Use it from a website on another host
+| Vote | Command |
+| --- | --- |
+| Change the map | `/callvote map oasis` (radar, oasis, goldrush, battery, fueldump, railgun) |
+| Restart this round | `/callvote maprestart` |
+| Start the match over | `/callvote matchreset` |
+| Swap sides | `/callvote swapteams` |
+| Coin toss | `/callvote cointoss` |
+| Give up this round | `/callvote surrender` |
+| Change the time limit | `/callvote timelimit 12` |
+| Remove or mute a player | `/callvote kick <name>`, `/callvote mute <name>` |
+| Make someone referee | `/callvote referee <name>` |
 
-The website can stay on GitHub Pages and only use your server for the live
-parts. Both sides must know each other:
+In a 1v1 both players must agree. Votes are closed while the scores are shown
+between rounds.
 
-1. On the server, allow the website (its address without a path):
-
-   ```bash
-   sudo bash install.sh --allow-site https://patryk-hd.github.io
-   ```
-
-2. In the GitHub repository, under *Settings > Secrets and variables > Actions >
-   Variables*, add `ETJS_RELAY_URL` with the server's address, e.g.
-   `https://play.example.org`.
-3. Run the *Pages* workflow (*Actions > Pages > Run workflow*). It builds the
-   client and publishes the playable site.
-
-Remove the variable and run it again to go back to the plain home page.
-
-## The image
-
-`ghcr.io/patryk-hd/etjs` is built by the *Image* workflow for x86 and ARM, and
-anyone can download it. If you build it in your own fork and servers can't
-download it, make the package public (*your GitHub profile > Packages > etjs >
-Package settings > Change visibility*).
-
-To try it on your own computer:
-
-```bash
-docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/patryk-hd/etjs
-```
-
-Then open http://127.0.0.1:8080. The settings are in the
-[README](../README.md#configuration).
-
-## Game files
-
-Players' browsers download the unmodified packs from `mirror.etlegacy.com` by
-default: 228 MB per player, once. The ET: Legacy team agreed to etjs pointing
-there (December 2026). `ETJS_GAME_FILES_URL` in `/opt/etjs/.env` points them to another
-site that has `etmain/pak0.pk3`-`pak2.pk3` and allows cross-origin requests.
+**The host doesn't need a vote** for the next map, the team size, pause, resume,
+swapping sides or starting over: use the Room button.

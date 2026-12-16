@@ -165,6 +165,16 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 			name = value;
 			sendName();
 		},
+		/** Time to the host and back in ms, or null when not known yet. */
+		async ping() {
+			const times = [];
+			for (const report of (await connection?.getStats())?.values() ?? []) {
+				if (report.type === 'candidate-pair' && report.nominated && report.currentRoundTripTime !== undefined) {
+					times.push(report.currentRoundTripTime * 1000);
+				}
+			}
+			return times.length ? Math.round(Math.min(...times)) : null;
+		},
 		/** Connect the game once there is a connection (the `transport` of startETJS). */
 		async connectGame(Module) {
 			await hostReached;

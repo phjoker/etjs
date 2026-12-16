@@ -1,0 +1,58 @@
+// How many pixels to draw. A steady frame rate matters more in this game than
+// a sharper picture, and the browser scales the picture to the window.
+
+const FULL_HD = 1920 * 1080;
+const QHD = 2560 * 1440;
+const UHD = 3840 * 2160;
+const HD = 1280 * 720;
+
+export const PICTURES = [
+	{ id: 'auto', name: 'Automatic' },
+	{ id: 'sharp', name: 'Sharpest' },
+	{ id: 'fast', name: 'Fastest' },
+];
+
+/** What draws the game: a graphics card, one built into the processor, or only software. */
+export function describeCard(name) {
+	if (/swiftshader|llvmpipe|softpipe|basic render|software/i.test(name)) {
+		return 'software';
+	}
+	// "Radeon(TM) Graphics", "Vega 8": built in; "Radeon RX 6600": a card. Arc is fast enough either way.
+	if (/intel(?!.*\barc\b)|radeon\(tm\) (graphics|vega)|\bmali\b|adreno|powervr/i.test(name)) {
+		return 'built-in';
+	}
+	return 'card';
+}
+
+let card = null;
+export function graphicsCard() {
+	if (!card) {
+		const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
+		const info = gl?.getExtension('WEBGL_debug_renderer_info');
+		card = gl ? describeCard(String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))) : 'none';
+		gl?.getExtension('WEBGL_lose_context')?.loseContext();
+	}
+	return card;
+}
+
+/** Width and height for a picture of at most `most` pixels, in the shape of the window. */
+export function fitPixels(width, height, most) {
+	const scale = Math.min(1, Math.sqrt(most / (width * height)));
+	return [Math.max(640, Math.floor(width * scale)), Math.max(480, Math.floor(height * scale))];
+}
+
+/** The size the engine should draw at, in this window. */
+export function renderSize(picture = 'auto') {
+	const automatic = graphicsCard() === 'card' ? QHD : graphicsCard() === 'built-in' ? FULL_HD : HD;
+	const most = { sharp: UHD, fast: HD }[picture] ?? automatic;
+	const ratio = devicePixelRatio || 1;
+	return fitPixels(Math.floor(innerWidth * ratio), Math.floor(innerHeight * ratio), most);
+}
+
+/** Laptops have two graphics cards: ask for the fast one. The game covers the page, so no transparency either. */
+export function preferFastCard(canvas) {
+	const { getContext } = HTMLCanvasElement.prototype;
+	canvas.getContext = function (type, attributes) {
+		return getContext.call(this, type, { ...attributes, alpha: false, antialias: false, powerPreference: 'high-performance' });
+	};
+}

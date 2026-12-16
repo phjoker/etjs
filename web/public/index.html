@@ -7,10 +7,6 @@
 <meta name="description" content="Play Wolfenstein: Enemy Territory with friends in your browser, 1v1 to 6v6. Create a room, send the link, play. Free, no account, no install.">
 <meta name="theme-color" content="#0c0e0b">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<!-- servers -->
-<!-- start the server list request while the scripts load -->
-<link rel="preload" href="api/servers" as="fetch" crossorigin>
-<!-- /servers -->
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
@@ -22,10 +18,9 @@
 			<span><b>ETJS</b><small>Enemy Territory · browser front</small></span>
 		</a>
 		<nav class="site-nav" aria-label="Main">
-			<!-- servers -->
-			<a href="#servers">Servers</a>
-			<!-- /servers -->
 			<a href="#briefing">How it works</a>
+			<a href="#hosting">Who hosts?</a>
+			<a href="#controls">Match controls</a>
 			<a href="#fair-play">Fair play</a>
 			<button type="button" class="sound-chip" id="site-sound" aria-pressed="false">
 				<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -64,9 +59,6 @@
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 4l12 8-12 8z"/></svg>
 						Create a room
 					</a>
-					<!-- servers -->
-					<a class="btn btn--ghost" href="#servers">Find a public server</a>
-					<!-- /servers -->
 				</div>
 				<p class="hero__meta">
 					<span>1v1 to 6v6 with friends</span>
@@ -80,13 +72,6 @@
 				<h3>Operation Browser Front</h3>
 				<p><b>Objective:</b> put every old soldier back in the field, and recruit new ones, with nothing to install.</p>
 				<p><b>Situation:</b> the old squad is scattered, and the way back in has been a <span class="redacted">dusty installer</span> and a patch hunt. Not anymore.</p>
-				<!-- servers -->
-				<dl>
-					<dt>Servers online</dt><dd data-stat="servers">—</dd>
-					<dt>Soldiers in the field</dt><dd data-stat="players">—</dd>
-					<dt>Browser-ready</dt><dd data-stat="compatible">—</dd>
-				</dl>
-				<!-- /servers -->
 				<span class="stamp">Open to all</span>
 			</article>
 		</div>
@@ -99,36 +84,6 @@
 		</div>
 	</div>
 
-	<!-- servers -->
-	<section class="section section--olive" id="servers">
-		<div class="wrap">
-			<div class="section__head">
-				<p class="overline">Field report · live</p>
-				<h2>Pick your front</h2>
-				<p class="lede">Every server below is a real ET: Legacy server, polled live from the master list. Browser-ready servers run an ET: Legacy version this client supports.</p>
-			</div>
-
-			<div class="board">
-				<div class="paper">
-					<div class="board__tools">
-						<input type="search" id="filter" placeholder="Search server or map…" aria-label="Search servers">
-						<label><input type="checkbox" id="only-ready" checked> Browser-ready only</label>
-						<label><input type="checkbox" id="hide-empty"> Hide empty</label>
-						<span class="board__summary" id="board-summary">Contacting HQ…</span>
-					</div>
-					<table class="servers">
-						<thead>
-							<tr><th>Server</th><th>Map</th><th>Soldiers</th><th>Status</th><th class="join"><span class="visually-hidden">Join</span></th></tr>
-						</thead>
-						<tbody id="server-rows">
-							<tr><td class="empty" colspan="5">Receiving transmission…</td></tr>
-						</tbody>
-					</table>
-				</div>
-			</div>
-		</div>
-	</section>
-	<!-- /servers -->
 
 	<section class="section" id="briefing">
 		<div class="wrap">
@@ -147,9 +102,67 @@
 				</div>
 				<div class="step">
 					<h3>Fight</h3>
-					<p>Pick teams, press F3 when you are ready. Stopwatch: both teams attack once, and the faster attack wins. Then choose the next map.</p>
+					<p>Press L to pick a team and class, and F3 when you are ready. Stopwatch: both teams attack once, and the faster attack wins. Then choose the next map.</p>
 				</div>
 			</div>
+		</div>
+	</section>
+
+	<section class="section section--olive" id="hosting">
+		<div class="wrap">
+			<div class="section__head">
+				<p class="overline">Less lag, better fights</p>
+				<h2>Who should host?</h2>
+				<p class="lede">The match runs in the browser of the player who creates the room, and everyone else connects to them. So pick the host with care: their line and their place decide how smooth it is for all of you.</p>
+			</div>
+			<div class="modes">
+				<div class="paper mode">
+					<span class="tag tag--ok">The host</span>
+					<h3>Pick the player with</h3>
+					<ol>
+						<li><b>The best line:</b> a network cable, not Wi-Fi, and 5&nbsp;Mbit/s of upload or more.</li>
+						<li><b>The most central place:</b> players in London, Berlin and Warsaw? Berlin hosts.</li>
+						<li><b>A fast computer</b> with Chrome or Edge.</li>
+					</ol>
+				</div>
+				<div class="paper mode">
+					<span class="tag tag--ok">While hosting</span>
+					<h3>Keep it steady</h3>
+					<ul>
+						<li>Keep the tab open: the room closes with it.</li>
+						<li>Plug in the laptop, and stop it from going to sleep.</li>
+						<li>No VPN, downloads, uploads or streams at home.</li>
+						<li>Hosts have no delay of their own. For a fair match, let someone who only watches host, or take turns.</li>
+					</ul>
+				</div>
+				<div class="paper mode">
+					<span class="tag tag--ok">Everyone</span>
+					<h3>Get the least lag</h3>
+					<ul>
+						<li>Network cable, or 5&nbsp;GHz Wi-Fi close to the router.</li>
+						<li>Close other tabs, downloads and VPNs.</li>
+						<li>Play in full screen (Alt+Enter), on the fastest screen you have.</li>
+						<li>The room shows how far the host is. Under 50&nbsp;ms is great, over 140 is too slow.</li>
+						<li>Older computer? Set “Picture” to Fastest.</li>
+					</ul>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="section" id="controls">
+		<div class="wrap split">
+			<div class="section__head">
+				<p class="overline">Match controls</p>
+				<h2>Run it like a clan war</h2>
+				<p class="lede">Ready-up, votes, pauses and swaps come from ET: Legacy's competition rules. The Room button above the game has them too, so nobody needs to learn commands.</p>
+			</div>
+			<ul class="checklist">
+				<li><span><b>Ready: F3</b><span>The countdown starts when every player is ready. F4 takes it back.</span></span></li>
+				<li><span><b>Vote: F1 yes, F2 no</b><span>Call a vote for another map, a restart of the round or the whole match, swapped sides, a coin toss, the time limit, a kick or giving up the round. More than half of the players must agree.</span></span></li>
+				<li><span><b>The host decides faster</b><span>From the Room panel, without a vote: next map and team size, pause, resume, swap sides, start over.</span></span></li>
+				<li><span><b>Need a break?</b><span>Each team can pause the match a few times with /pause in the console, and /unpause to go on.</span></span></li>
+			</ul>
 		</div>
 	</section>
 
@@ -205,38 +218,11 @@
 		</div>
 	</section>
 
-	<section class="section section--olive" aria-labelledby="data-title">
-		<div class="wrap">
-			<div class="section__head">
-				<p class="overline">Your data, your choice</p>
-				<h2 id="data-title">Supplies</h2>
-				<p class="lede">Choose how the game files reach you.</p>
-			</div>
-			<div class="modes">
-				<div class="paper mode">
-					<span class="tag tag--ok">Available</span>
-					<h3>Quick play</h3>
-					<p>Downloads the base game once and keeps it in your browser.</p>
-				</div>
-				<div class="paper mode">
-					<span class="tag">Planned</span>
-					<h3>Full download</h3>
-					<p>Store everything up front for instant loads and patchy connections.</p>
-				</div>
-				<div class="paper mode">
-					<span class="tag">Planned</span>
-					<h3>Bring your own</h3>
-					<p>Already have Enemy Territory installed? Point the browser at your files, no download needed.</p>
-				</div>
-			</div>
-		</div>
-	</section>
-
 	<section class="callout">
 		<div class="wrap">
 			<p class="overline">The front needs you</p>
 			<h2>Report for duty</h2>
-			<p class="lede">Your squad is already out there.</p>
+			<p class="lede">All you need is one friend and a link.</p>
 			<a class="btn" href="room/">Create a room</a>
 		</div>
 	</section>

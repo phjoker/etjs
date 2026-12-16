@@ -2,6 +2,11 @@
 
 *Drafted 2026-12-11. Research covered q3js, wolfet-wasm, neortcw, ET:Legacy (master @ 2026-12-03, v2.86.2) and ETe.*
 
+> **Since 2026-12-16 the focus is different:** rooms for 1v1 to 6v6 between
+> friends, hosted in a player's browser. See the [backlog](BACKLOG.md) for what
+> is next and the [dev log](DEVLOG.md) for why. This document is the original
+> plan and its research.
+
 ## 1. Goal
 
 Open a URL, type a name, and be in a populated Enemy Territory objective match within about 20 seconds. Install nothing. Browser players should also be able to play on the same servers as native ET:Legacy players, so they add to the existing community instead of splitting it.

@@ -3,7 +3,7 @@
 # With the repository variable ETJS_RELAY_URL (Settings > Secrets and variables
 # > Actions > Variables) set to a running etjs server, e.g.
 # https://play.example.org, the site also joins public ET: Legacy servers
-# (see docs/HOSTING.md).
+# (see deploy/README.md).
 name: Pages
 
 on:

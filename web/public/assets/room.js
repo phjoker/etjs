@@ -2,9 +2,10 @@
 // friend's through their link (/room/#code).
 
 import { config } from '../config.js';
-import { sanitizeName, startETJS } from '../etjs.js';
+import { prepareFiles, sanitizeName, startETJS } from '../etjs.js';
 import { findGameFiles } from '../game-files.js';
-import { findFormat, findMap, FORMATS, MAPS } from '../rooms/formats.js';
+import { graphicsCard, PICTURES } from '../graphics.js';
+import { findFormat, findMap, FORMATS, MAPS, VOTES } from '../rooms/formats.js';
 import { joinRoom } from '../rooms/guest.js';
 import { openRoom } from '../rooms/host.js';
 import { HOST_ADDRESS, PORT } from '../rooms/packets.js';
@@ -41,7 +42,7 @@ addEventListener('hashchange', () => {
 $('name').value = sanitizeName(localStorage.getItem('etjs.name') ?? '') || `Recruit ${1000 + Math.floor(Math.random() * 9000)}`;
 
 // the form goes away when the game starts, the messages about the room don't
-const [roomInfo, roomMatch, roomPlayers] = [$('room-info'), $('room-match'), $('room-players')];
+const [roomInfo, roomMatch, roomPlayers, roomPing] = [$('room-info'), $('room-match'), $('room-players'), $('room-ping')];
 
 const describe = ({ map, format }) => `${findFormat(format).id} · ${findMap(map).name}`;
 let playing = false;
@@ -65,9 +66,32 @@ function closePanel() {
 	$('room-panel').hidden = true;
 	$('room-button').setAttribute('aria-expanded', 'false');
 }
+function backToGame() {
+	closePanel();
+	$('canvas').focus();
+}
 $('canvas').addEventListener('mousedown', closePanel);
 $('capture').addEventListener('click', closePanel);
 $('invite').addEventListener('click', () => copyInvite(siteUrl(`room/#${code}`)));
+
+for (const { name, command } of VOTES) {
+	$('vote-what').append(new Option(name, command));
+}
+$('vote').addEventListener('submit', (event) => {
+	event.preventDefault();
+	const command = window.etl.stringToNewUTF8($('vote-what').value);
+	window.etl._Sys_EmscriptenCommand(command);
+	window.etl._free(command);
+	backToGame();
+});
+
+// ---------------------------------------------------------------- the picture
+
+$('picture').append(...PICTURES.map(({ id, name }) => new Option(name, id)));
+$('picture').value = PICTURES.some(({ id }) => id === localStorage.getItem('etjs.picture')) ? localStorage.getItem('etjs.picture') : 'auto';
+$('picture').addEventListener('change', () => localStorage.setItem('etjs.picture', $('picture').value));
+const card = graphicsCard();
+$('slow-graphics').hidden = card !== 'software';
 
 // ---------------------------------------------------------------- hosting
 
@@ -97,7 +121,8 @@ function prepareHost() {
 		$('match-format').append(new Option(id, id));
 	}
 	$('go').textContent = linkCode ? 'Reopen room' : 'Create room';
-	$('room-note').textContent = 'The match runs in your browser: keep this tab open, the room closes with it. A wired connection helps. You and your friends connect directly, so your computers see each other’s internet address.';
+	$('room-note').textContent = 'The match runs in your browser: keep this tab open, the room closes with it. You and your friends connect directly, so your computers see each other’s internet address.';
+	$('host-advice').hidden = false;
 }
 
 let hostName = '';
@@ -127,11 +152,17 @@ async function host(name) {
 			$('panel-warning').hidden = connected > 0;
 			$('panel-warning').textContent = 'New friends can’t find the room right now: no meeting point answers. Trying again…';
 		},
+		onMatch: (voted) => {
+			Object.assign(match, voted);
+			remember({ host: true, code, ...match });
+			showRoom();
+		},
 		onFailed: (reason) => showLost('The game server stopped', `Reload the page to open the room again. (${reason})`),
 		onLog: (line) => log(`[server] ${line}`),
 	});
 	$('choices').inert = true;
 	$('match').hidden = false;
+	$('host-controls').hidden = false;
 	$('room-button').hidden = false;
 	$('invite').hidden = false;
 	showRoom();
@@ -158,8 +189,13 @@ $('match').addEventListener('submit', (event) => {
 	remember({ host: true, code, ...match });
 	room.play(match);
 	showRoom();
-	closePanel();
-	$('canvas').focus();
+	backToGame();
+});
+$('host-controls').addEventListener('click', ({ target }) => {
+	if (target.dataset.command) {
+		room.command(target.dataset.command);
+		backToGame();
+	}
 });
 
 // ---------------------------------------------------------------- joining
@@ -183,7 +219,18 @@ function showLost(title, text, canCreate = false) {
 	$('lost').hidden = false;
 }
 
+/** How far away the host is: the group can still pick a better one. */
+async function showPing() {
+	const ping = await (await guestRoom).ping();
+	if (playing || ping === null || !roomInfo.classList.contains('room-info--ready')) {
+		return;
+	}
+	const verdict = ping < 50 ? 'great' : ping < 90 ? 'good' : ping < 140 ? 'playable' : 'slow: a host closer to you would help';
+	roomPing.textContent = `${ping} ms to the host and back: ${verdict}.`;
+}
+
 function onState(state) {
+	roomPing.textContent = '';
 	roomInfo.classList.toggle('room-info--ready', state === 'connected');
 	if (state === 'connected') {
 		$('lost').hidden = true;
@@ -208,6 +255,9 @@ function onInfo(info) {
 	roomPlayers.textContent = players.length === 1 ? `${players[0]} is waiting for you.` : `In the room: ${players.join(', ')}`;
 	$('panel-match').textContent = describe(info);
 	showPlayers(players);
+	if (!playing) {
+		showPing().catch(() => {});
+	}
 }
 
 function prepareGuest() {
@@ -219,6 +269,8 @@ function prepareGuest() {
 	roomInfo.hidden = false;
 	$('go').textContent = 'Join';
 	$('room-note').textContent = 'The match runs in the host’s browser and you connect directly, so your computers see each other’s internet address. Only join rooms of people you know.';
+	$('guest-advice').hidden = false;
+	setInterval(() => !playing && showPing().catch(() => {}), 2000);
 	const id = before.code === code && before.id ? before.id : randomId();
 	const joined = before.code === code && before.joined === true;
 	remember({ code, id, joined });
@@ -252,6 +304,9 @@ async function checkGameFiles() {
 		await showLicense(found, hosting ? 'Accept & create room' : 'Accept & join');
 	}
 	gameFiles = found;
+	if (found.cached) {
+		prepareFiles(found); // while the player picks a map
+	}
 }
 
 $('enlist').addEventListener('submit', async (event) => {
@@ -284,6 +339,7 @@ $('enlist').addEventListener('submit', async (event) => {
 			name,
 			connect: `${HOST_ADDRESS}:${PORT}`,
 			muted: isMuted(),
+			picture: $('picture').value,
 			onStatus: (text) => {
 				$('status').textContent = text;
 			},

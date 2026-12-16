@@ -10,6 +10,35 @@ let receive = null;
 let command = null;
 const channels = new Map(); // player address -> WebRTC channel, where the browser can hand them to a worker
 
+/**
+ * Read the packs in large pieces. The engine asks for a few hundred bytes at a
+ * time, and every read of a Blob is slow: scanning the packs took 7 seconds.
+ */
+function readAhead({ stream_ops: ops }) {
+	const PIECE = 1 << 20;
+	const pieces = new Map(); // "file:piece" -> bytes, oldest first
+	const reader = new FileReaderSync();
+	ops.read = ({ node }, buffer, offset, length, position) => {
+		const end = Math.min(position + length, node.size);
+		for (let at = position; at < end;) {
+			const index = Math.floor(at / PIECE);
+			const key = `${node.id}:${index}`;
+			let piece = pieces.get(key);
+			if (!piece) {
+				piece = new Uint8Array(reader.readAsArrayBuffer(node.contents.slice(index * PIECE, (index + 1) * PIECE)));
+				pieces.set(key, piece);
+				if (pieces.size > 16) {
+					pieces.delete(pieces.keys().next().value);
+				}
+			}
+			const part = piece.subarray(at - index * PIECE, end - index * PIECE);
+			buffer.set(part, offset + at - position);
+			at += part.length;
+		}
+		return Math.max(0, end - position);
+	};
+}
+
 async function start({ packs, files, args }) {
 	const log = (line) => postMessage({ log: line });
 	const Module = await createETLServer({
@@ -23,6 +52,7 @@ async function start({ packs, files, args }) {
 	FS.mkdir('/etl/legacy');
 	// the game packs stay on disk: the server only reads the map and its scripts
 	FS.mkdir('/etl/etmain');
+	readAhead(Module.WORKERFS);
 	FS.mount(Module.WORKERFS, { blobs: packs }, '/etl/etmain');
 	for (const [name, bytes] of files) {
 		const folder = `/etl/legacy/${name}`.split('/').slice(0, -1).join('/');
@@ -42,6 +72,8 @@ async function start({ packs, files, args }) {
 		Module._free(pointer);
 	};
 	Module.callMain(args);
+	// the first pass loads the map; only then can anyone connect
+	Module._Sys_EmscriptenServerFrame();
 	let busy = 0;
 	let worst = 0;
 	let last = performance.now();

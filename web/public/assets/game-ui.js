@@ -156,6 +156,8 @@ $('canvas').addEventListener('etjs:capture', (event) => {
 		captureRefused(error);
 	}
 	$('capture').hidden = captureUnavailable || !wanted || locked;
+	// the buttons are out of reach while playing, and cover the compass
+	document.body.classList.toggle('playing', locked);
 });
 
 /**
@@ -179,7 +181,10 @@ export function keepAspect(canvas) {
 	fit();
 }
 
+// The last lines of the engine's console. Shown with ?debug in the address;
+// otherwise only kept (etjsLog() in the browser's console), which costs no time.
 const logLines = [];
+window.etjsLog = () => logLines.join('\n');
 export function log(line) {
 	logLines.push(line);
 	if (logLines.length > 400) {
@@ -188,8 +193,6 @@ export function log(line) {
 	if (document.body.classList.contains('debug')) {
 		$('log').textContent = logLines.join('\n');
 		$('log').scrollTop = $('log').scrollHeight;
-	} else {
-		console.log(line);
 	}
 }
 

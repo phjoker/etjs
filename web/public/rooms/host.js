@@ -2,7 +2,7 @@
 // every guest to it.
 
 import { sanitizeName } from '../args.js';
-import { matchCommands, serverArgs } from './formats.js';
+import { HOST_COMMANDS, matchCommands, matchFromLog, serverArgs } from './formats.js';
 import { meet } from './meeting.js';
 import { connectSocket, HOST_ADDRESS, playerAddress } from './packets.js';
 import { completeDescription, parseMessage, randomId, sendPacket } from './peer.js';
@@ -16,10 +16,11 @@ const MAX_GUESTS = 24; // a few more than can play, for tabs that were left open
  * @param {{host: string, map: string, format: string}} options.settings
  * @param {(guests: {name: string}[]) => void} options.onGuests someone came or left
  * @param {(connected: number) => void} options.onRelays how many meeting points work
+ * @param {(match: {map: string, format: string}) => void} options.onMatch the players voted for another map or format
  * @param {(message: string) => void} options.onFailed the server stopped
  * @param {(line: string) => void} [options.onLog]
  */
-export async function openRoom({ code, network, settings, onGuests, onRelays, onFailed, onLog = () => {} }) {
+export async function openRoom({ code, network, settings, onGuests, onRelays, onMatch, onFailed, onLog = () => {} }) {
 	const worker = new Worker(new URL('server-worker.js', import.meta.url), { type: 'module' });
 	const session = randomId(); // guests of an earlier one must rejoin
 	const guests = new Map(); // by the id the guest made up
@@ -36,6 +37,7 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 				}
 			} else if (data.log !== undefined) {
 				onLog(data.log);
+				followVotes(matchFromLog(data.log));
 			} else if (data.stats) {
 				onLog(`busy ${(100 * data.stats.load).toFixed(1)}%, longest frame ${data.stats.worst.toFixed(1)} ms`);
 			} else if (data.started) {
@@ -54,6 +56,14 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 
 	const byAddress = (address) => [...guests.values()].find((guest) => guest.address === address);
 	const present = () => [...guests.values()].filter((guest) => guest.room?.readyState === 'open');
+
+	function followVotes({ map = current.map, format = current.format }) {
+		if (map !== current.map || format !== current.format) {
+			current = { ...current, map, format };
+			onMatch({ map, format });
+			tellGuests();
+		}
+	}
 
 	function tellGuests() {
 		const names = [current.host, ...present().filter((guest) => guest.name).map((guest) => guest.name)];
@@ -188,6 +198,10 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 				worker.postMessage({ command });
 			}
 			tellGuests();
+		},
+		/** Pause, resume, swap sides or start over, without a vote. */
+		command(name) {
+			worker.postMessage({ command: HOST_COMMANDS[name] });
 		},
 		close() {
 			for (const { room } of present()) {

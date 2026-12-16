@@ -1,7 +1,10 @@
 // What both ends of a room connection share.
 
-/** Bytes waiting for one player: about two seconds of the busiest match. */
-const MAX_QUEUED = 64 * 1024;
+/**
+ * Bytes waiting for one player. Whatever waits arrives late, so no more than a
+ * joining player needs: the description of the match comes in one burst.
+ */
+const MAX_QUEUED = 32 * 1024;
 const GATHER_MS = 3000;
 
 /**

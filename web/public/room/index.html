@@ -41,6 +41,7 @@
 		<section class="room-info" id="room-info" aria-live="polite" hidden>
 			<b id="room-match"></b>
 			<span id="room-players"></span>
+			<span id="room-ping"></span>
 		</section>
 
 		<label class="field">
@@ -59,6 +60,8 @@
 			</fieldset>
 		</div>
 
+		<p class="slow-graphics" id="slow-graphics" hidden><b>Your browser draws without your graphics card, so the game will be slow.</b> Turn on “Use graphics acceleration when available” in the browser's system settings, then restart the browser.</p>
+
 		<section class="supplies" id="supplies" aria-labelledby="supplies-title" hidden>
 			<h2 id="supplies-title">First time here: get the game files</h2>
 			<p>The original maps, models and sounds (<span id="supplies-size"></span>&nbsp;MB) are free but not open source. Your browser downloads them once from <b id="supplies-source"></b> and keeps them.</p>
@@ -74,6 +77,28 @@
 				<div id="status"></div>
 			</div>
 		</div>
+
+		<details class="advice" id="host-advice" hidden>
+			<summary>Who should host?</summary>
+			<p>Everyone's game goes through the host, so the host decides how smooth the match is for all of you. Pick the player with:</p>
+			<ol>
+				<li><b>The best line.</b> A network cable, not Wi-Fi, and 5 Mbit/s of upload or more. No VPN, and nobody in the house uploading or streaming.</li>
+				<li><b>The most central place.</b> Players far from the host have the most delay.</li>
+				<li><b>A fast computer</b>, plugged in, with Chrome or Edge.</li>
+			</ol>
+			<p>The host has no delay of their own. For a fair match, let someone who only watches host it, or take turns.</p>
+		</details>
+		<details class="advice" id="guest-advice" hidden>
+			<summary>Get the least lag</summary>
+			<ul>
+				<li>Use a network cable, or sit close to the router on 5 GHz Wi-Fi.</li>
+				<li>Stop downloads, streams and VPNs, and close other tabs.</li>
+				<li>Plug in your laptop, and use Chrome or Edge.</li>
+				<li>Play in full screen (Alt+Enter). A 120 Hz screen or faster shows more frames.</li>
+			</ul>
+		</details>
+
+		<label class="picture">Picture <select id="picture"></select> <small>“Fastest” helps on older computers.</small></label>
 
 		<p class="tip">In the game, <b>L</b> picks your team and class and <b>F3</b> says you are ready. The match starts when everyone is. In Stopwatch both teams attack once: the faster attack wins.</p>
 		<p class="room-note" id="room-note"></p>
@@ -109,13 +134,28 @@
 	<p id="panel-warning" hidden></p>
 	<h2>Players</h2>
 	<ul id="panel-players"></ul>
+	<form id="vote">
+		<h2>Call a vote</h2>
+		<label>For <select id="vote-what"></select></label>
+		<button class="btn btn--small" type="submit">Call vote</button>
+		<p>More than half of the players must agree: <b>F1</b> is yes, <b>F2</b> is no. You need to be in a team.</p>
+	</form>
 	<form id="match" hidden>
 		<h2>Next match</h2>
 		<label>Map <select id="match-map"></select></label>
 		<label>Teams <select id="match-format"></select></label>
 		<button class="btn btn--small" type="submit">Start now</button>
-		<p>This ends the match being played. Everyone stays in the room.</p>
+		<p>You host, so this needs no vote. It ends the match being played; everyone stays in the room.</p>
 	</form>
+	<section id="host-controls" hidden>
+		<h2>This match</h2>
+		<div class="room-panel__buttons">
+			<button type="button" class="btn btn--small" data-command="pause">Pause</button>
+			<button type="button" class="btn btn--small" data-command="resume">Resume</button>
+			<button type="button" class="btn btn--small" data-command="swap">Swap sides</button>
+			<button type="button" class="btn btn--small" data-command="over">Start over</button>
+		</div>
+	</section>
 </aside>
 
 <pre id="log"></pre>

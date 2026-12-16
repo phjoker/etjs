@@ -5,12 +5,12 @@
 import createETL from './engine/etl.js';
 import { isValidPassword, isValidServerAddress, sanitizeName } from './args.js';
 import { findGameFiles, loadGameFiles } from './game-files.js';
+import { preferFastCard, renderSize } from './graphics.js';
 import { gatewayUrl, serverUrl } from './site.js';
+import { createSound } from './sound.js';
 
 export { isValidPassword, isValidServerAddress, sanitizeName };
 
-const MAX_RENDER_WIDTH = 3840;
-const MAX_RENDER_HEIGHT = 2160;
 const ENGINE_FILES = [
 	// Client mod compiled to WebAssembly side modules + matching mod assets.
 	// Revalidated with the server on every start (cheap 304s via the HTTP cache).
@@ -105,37 +105,28 @@ function createSyncer(FS) {
 }
 
 /**
- * Give the engine an audio context whose output runs through our own gain
- * node, so the page can mute or change the volume at any time. (SDL resumes a
- * suspended context on every click, so suspending it is not enough.)
+ * Load the files before the player presses the button, so the game starts
+ * sooner. Only worth it for files that are in this browser already.
  */
-function createAudio(muted) {
-	const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-	if (!Context) {
-		return { sdl: {}, setMuted: () => {} };
-	}
-	const context = new Context({ latencyHint: 'interactive' });
-	const gain = context.createGain();
-	gain.gain.value = muted ? 0 : 1;
-	gain.connect(context.destination);
-	const proxy = new Proxy(context, {
-		get(target, key) {
-			if (key === 'destination') {
-				return gain;
-			}
-			const value = Reflect.get(target, key, target);
-			return typeof value === 'function' ? value.bind(target) : value;
+let prepared = null;
+export function prepareFiles(gameFiles) {
+	const listeners = new Set();
+	let loaded = 0;
+	prepared = {
+		gameFiles,
+		onBytes(listener) {
+			listeners.add(listener);
+			listener(loaded);
 		},
-		set(target, key, value) {
-			return Reflect.set(target, key, value, target);
-		},
-	});
-	return {
-		sdl: { audioContext: proxy },
-		setMuted(on) {
-			gain.gain.setTargetAtTime(on ? 0 : 1, context.currentTime, 0.015);
-		},
+		data: loadGameFiles(gameFiles, (n) => {
+			loaded += n;
+			listeners.forEach((listener) => listener(loaded));
+		}),
+		engineFiles: Promise.all(ENGINE_FILES.map(async (file) => [file.path, await fetchEngineFile(file)])),
 	};
+	prepared.data.catch(() => {}); // whoever uses them reports it
+	prepared.engineFiles.catch(() => {});
+	return prepared;
 }
 
 /**
@@ -174,6 +165,7 @@ function routeSocketsThroughGateway(Module, gateway) {
  * @param {(Module: object) => Promise<void>} [options.transport] carries the packets instead of the gateway (rooms/)
  * @param {(packs: [string, Uint8Array][], engineFiles: [string, Uint8Array][]) => void} [options.onFiles] all files are
  *   here; copy what you need before returning, the engine takes them over
+ * @param {string} [options.picture] 'auto', 'sharp' or 'fast' (graphics.js)
  * @param {boolean} [options.muted] start with sound off (see Module.etjsSetMuted)
  * @param {(text: string) => void} [options.onStatus]
  * @param {(fraction: number) => void} [options.onProgress]
@@ -199,10 +191,11 @@ export async function startETJS(options) {
 	}
 
 	// Compile and start the engine runtime while the game data downloads.
-	const audio = createAudio(Boolean(options.muted));
+	const sound = await createSound(Boolean(options.muted));
+	preferFastCard(canvas);
 	const modulePromise = createETL({
 		canvas,
-		SDL2: audio.sdl,
+		SDL2: sound.sdl,
 		websocket: { url: 'ws://', subprotocol: 'binary' },
 		print: log,
 		printErr: log,
@@ -216,17 +209,21 @@ export async function startETJS(options) {
 	modulePromise.catch(() => {}); // reported below, after the downloads
 
 	const megabytes = (bytes) => Math.round(bytes / 1e6);
-	let loaded = 0;
-	const data = await loadGameFiles(gameFiles, (n) => {
-		loaded += n;
+	const files = prepared?.gameFiles === gameFiles ? prepared : prepareFiles(gameFiles);
+	prepared = null;
+	files.onBytes((loaded) => {
 		progress(loaded / gameFiles.total);
 		status(`${gameFiles.cached ? 'Loading' : 'Downloading'} game files: ${megabytes(loaded)} of ${megabytes(gameFiles.total)} MB`);
 	});
+	const data = await files.data;
 
 	status('Loading client…');
 	// rooms run our own version
-	const allEngineFiles = [...ENGINE_FILES, ...options.transport ? [] : await versionedEngineFiles()];
-	const engineFiles = await Promise.all(allEngineFiles.map(async (file) => [file.path, await fetchEngineFile(file)]));
+	const olderFiles = options.transport ? [] : await versionedEngineFiles();
+	const engineFiles = [
+		...await files.engineFiles,
+		...await Promise.all(olderFiles.map(async (file) => [file.path, await fetchEngineFile(file)])),
+	];
 
 	options.onFiles?.(data, engineFiles);
 
@@ -243,7 +240,17 @@ export async function startETJS(options) {
 	const syncer = createSyncer(FS);
 	await syncer.load();
 	removeStaleLibraries(FS, '/home');
-	setInterval(syncer.save, 10_000);
+	// saving takes time away from the game: wait for a moment without play
+	setInterval(() => {
+		if (!document.pointerLockElement) {
+			syncer.save();
+		}
+	}, 30_000);
+	document.addEventListener('pointerlockchange', () => {
+		if (!document.pointerLockElement) {
+			syncer.save();
+		}
+	});
 	addEventListener('pagehide', () => {
 		// leave the server cleanly: the disconnect goes out over the open
 		// WebSocket before the page (and with it the gateway relay) closes
@@ -268,7 +275,7 @@ export async function startETJS(options) {
 	}
 	manageMouseCapture(canvas, Module);
 
-	const [width, height] = renderSize();
+	const [width, height] = renderSize(options.picture);
 	const args = [
 		'+set', 'ttycon', '0',
 		'+set', 'fs_basepath', '/etl',
@@ -279,9 +286,11 @@ export async function startETJS(options) {
 		'+set', 'r_fullscreen', '0',
 		// the page decides the size (followWindowSize), not SDL
 		'+set', 'r_allowResize', '0',
-		// Browser audio runs its callback on the page's main thread. 2048
-		// samples (~43 ms) rides out short hiccups that crackle at 1024.
-		'+set', 's_sdlDevSamps', '2048',
+		'+set', 's_sdlDevSamps', String(sound.samples),
+		// mix no more than the sound output can use before the next frame
+		'+set', 's_mixahead', sound.samples < 2048 ? '0.06' : '0.2',
+		// no recording of demos: it would write to the browser's storage all match
+		'+set', 'cg_autoAction', '0',
 		'+set', 'r_ext_multisample', '0',
 		'+set', 'r_fbo', '0',
 		'+set', 'cl_allowDownload', '1',
@@ -300,7 +309,7 @@ export async function startETJS(options) {
 	}
 
 	status('');
-	Module.etjsSetMuted = audio.setMuted;
+	Module.etjsSetMuted = sound.setMuted;
 	// the engine reports which server it joined ('' when it leaves)
 	let currentServer = '';
 	Module.etjsOnServer = (address) => {
@@ -318,7 +327,7 @@ export async function startETJS(options) {
 	};
 	Module.callMain(args);
 	startInputLoop(Module);
-	followWindowSize(Module);
+	followWindowSize(Module, options.picture);
 	return Module;
 }
 
@@ -373,24 +382,15 @@ function manageMouseCapture(canvas, Module) {
 	};
 }
 
-/** Render at device resolution, capped so 4K+ screens don't crush the frame rate. */
-function renderSize() {
-	const dpr = Math.min(devicePixelRatio || 1, 2);
-	return [
-		Math.min(MAX_RENDER_WIDTH, Math.max(640, Math.floor(innerWidth * dpr))),
-		Math.min(MAX_RENDER_HEIGHT, Math.max(480, Math.floor(innerHeight * dpr))),
-	];
-}
-
 /**
  * When the window size settles, ask the engine to render at the new size
  * (a video restart, like resizing the desktop game's window). Until then the
  * page keeps the old picture in proportion.
  */
-function followWindowSize(Module) {
+function followWindowSize(Module, picture) {
 	let timer = 0;
 	const apply = () => {
-		const [width, height] = renderSize();
+		const [width, height] = renderSize(picture);
 		try {
 			Module._Sys_EmscriptenResize(width, height);
 		} catch (error) {

@@ -1,16 +1,14 @@
-# Getting started: play etjs on your computer
+# Run etjs on your own computer
 
 **To play with friends you need none of this:** create a room on the
-[website](https://patryk-hd.github.io/etjs/room/) and send them the link.
+[website](https://patryk-hd.github.io/etjs/room/) and send them the link. See
+[Host a match with the least lag](HOSTING.md) for the rest.
 
-This guide is for joining the public ET: Legacy servers, or working on etjs. You
-run it on your own computer: a small web server that serves the game to your
-browser and connects it to those servers.
+This guide is for working on etjs: it builds the game and starts the website on
+your own computer.
 
 **Time:** about 20 minutes, most of it downloads.
 **Disk space:** about 2 GB (tools ~1.2 GB, etjs ~0.5 GB, game files 228 MB in the browser).
-
-To put etjs on a server for others, see [HOSTING.md](HOSTING.md).
 
 > Tested on macOS (Apple silicon). The Linux steps use the same tools but
 > haven't been tested yet. On Windows, use WSL 2 with Ubuntu and follow the
@@ -100,21 +98,6 @@ It prints `Engine version: v2.86.2` near the start and
 also downloads Emscripten's SDL2 and libjpeg ports and takes a few minutes;
 later builds take under a minute.
 
-Optional: servers on older ET: Legacy versions need that version's game code.
-Each command downloads that version's source (about 18 MB or more) and builds it:
-
-```bash
-scripts/build-legacy-version.sh v2.86.0
-```
-
-```bash
-scripts/build-legacy-version.sh v2.84.0
-```
-
-```bash
-scripts/build-legacy-version.sh v2.83.2
-```
-
 ## 5. Install the web server's packages
 
 ```bash
@@ -153,42 +136,40 @@ stop it.
 
 ## 8. Play
 
-1. Open **http://127.0.0.1:8080** in Chrome, Edge or Firefox on a desktop.
-2. Click **Deploy** (or pick a server in the list on the home page).
-3. Type a soldier name and pick a server. Servers marked **browser-ready**
-   run the same ET: Legacy version as etjs (2.86.2); the others can't be
-   joined from the browser yet.
-4. Click **Deploy** (**Accept & deploy** the first time, when the browser
-   still needs the game files). The game then downloads the server's maps and
-   mods, like the desktop game does, and you join as a spectator.
-   After that, **Join** on the home page takes you straight in.
-5. Press **L** to open the limbo menu, choose a team and a class, and fight.
+1. Open **http://127.0.0.1:8080/room/** in Chrome or Edge on a desktop.
+2. Type a soldier name, choose a match and click **Create room** (the first time
+   you also accept the license of the game files).
+3. To try it alone, open the invite link in a second window, with `localhost`
+   instead of `127.0.0.1` in the address: that counts as another player with
+   their own settings.
+4. Press **L** to pick a team and class, and **F3** in both windows.
 
-Add `?debug` to the play page address (`http://127.0.0.1:8080/play/?debug`)
-to see the engine console. Click the game to lock the mouse; press Esc to
-release it.
+Friends on other computers can't open your `127.0.0.1` address. Use the website
+to play with them.
 
-## Play with friends on your own server
+Add `?debug` (`http://127.0.0.1:8080/room/?debug`) to see the game's log. In the
+browser's console, `etjsLog()` returns it.
 
-`npm run host` starts an ET: Legacy server on your computer and prints an
-invite link that friends on the same network open in their browser:
+## Settings
 
-```bash
-npm run host -- --map oasis --players 12
-```
+Set these before `npm run dev`:
 
-It needs the original game files in a folder (`ETJS_DATA_DIR`, see step 6)
-and the official ET: Legacy 2.86.2 server program (`etlded`). Download
-ET: Legacy 2.86.2 for your system from
-[etlegacy.com/download](https://www.etlegacy.com/download), unpack it, and
-point etjs at the folder that contains `etlded` and `legacy/legacy_v2.86.2.pk3`:
+| Variable | Default | |
+| --- | --- | --- |
+| `ETJS_DATA_DIR` | `/Applications/ETLegacy` | Folder with `etmain/pak0.pk3`–`pak2.pk3`. Without them, browsers use `ETJS_GAME_FILES_URL` |
+| `ETJS_GAME_FILES_URL` | ET: Legacy's mirror | Site with those files that allows cross-origin requests |
+| `ETJS_HOST` / `ETJS_PORT` | `127.0.0.1` / `8080` | Listen address |
+
+## Publish your own copy
+
+The whole site is static files. After `make client`:
 
 ```bash
-ETJS_SERVER_DIR=/path/to/etlegacy-v2.86.2 ETJS_DATA_DIR=/path/to/enemy-territory npm run host
+node scripts/pages-site.mjs _site
 ```
 
-`npm run host -- --help` lists the options (map, player count, no password,
-public listing).
+Put `_site` on any web host with https. In a fork on GitHub, the *Pages*
+workflow does this after every push to `main`.
 
 ## Troubleshooting
 
@@ -198,10 +179,6 @@ public listing).
 | Build stops in `engine/etlegacy` with missing files | The engine wasn't downloaded: `git submodule update --init --recursive`. |
 | `game files: none in ...` although you have the game | `ETJS_DATA_DIR` isn't set in this terminal, or it points at `etmain` itself. It must be the folder that *contains* `etmain`. |
 | The browser downloads the game files every time | It can't store them: private windows can't, and neither can pages without https (other than 127.0.0.1 and localhost). |
-| "This server runs a modified or unsupported ET: Legacy" | The server runs a modified ET: Legacy that can't run in the browser yet. Pick a browser-ready server; etjs hides that server from then on. |
-| Every server says "modified or unsupported" | The client was built with the wrong version name. Run `git pull` and `make client` again; it must print `Engine version: v2.86.2`. |
-| The page loads but the server list stays empty | The first list takes a second or two after starting. If it stays empty, your network may block UDP port 27950 (the ET: Legacy master server). |
-| The game connects and loads, then nothing happens | A few servers stop answering browser players after the load (see the [dev log](DEVLOG.md)). Try another server. |
 | Port 8080 is in use | Start on another port: `ETJS_PORT=8081 npm run dev`, then open http://127.0.0.1:8081. |
 
 ## Updating

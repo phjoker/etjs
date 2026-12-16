@@ -5,7 +5,7 @@
 #
 # Without --domain it uses <your-ip>.sslip.io, a free name that points at the
 # server's address. --allow-site lets a website on another host use this
-# server (see docs/HOSTING.md). Run it again to update or change the options.
+# server (see deploy/README.md). Run it again to update or change the options.
 set -Eeuo pipefail
 
 DIR=/opt/etjs

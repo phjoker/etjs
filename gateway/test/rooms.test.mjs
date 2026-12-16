@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FORMATS, MAPS, matchCommands, serverArgs } from '../../web/public/rooms/formats.js';
+import { describeCard, fitPixels } from '../../web/public/graphics.js';
+import { FORMATS, MAPS, VOTES, matchCommands, matchFromLog, serverArgs } from '../../web/public/rooms/formats.js';
 import { fromHex, publicKey, sign, toHex } from '../../web/public/rooms/schnorr.js';
 import { codeFromHash, newCode, openSecret } from '../../web/public/rooms/secret.js';
 
@@ -55,6 +56,40 @@ test('only known maps and formats reach the server', () => {
 		}
 	}
 	const evil = { map: 'oasis;quit', format: '3v3; rcon' };
-	assert.deepEqual(matchCommands(evil), ['set g_customConfig legacy3', 'map radar']);
+	assert.deepEqual(matchCommands(evil), ['set g_customConfig etjs3', 'map radar']);
 	assert.ok(!serverArgs(evil).some((arg) => arg.includes(';')));
+});
+
+test('a vote that changes the match is seen in the server log', () => {
+	assert.deepEqual(matchFromLog('\x1b[0m   39625 Server: oasis\n'), { map: 'oasis' });
+	assert.deepEqual(matchFromLog('Config: ^1etjs ^7rooms ^22on2^7 loaded'), { format: '2v2' });
+	assert.deepEqual(matchFromLog('Guest: Server: not a map'), {});
+	assert.deepEqual(matchFromLog('Server: /etc/passwd'), {});
+});
+
+test('every map can be voted for', () => {
+	for (const { id } of MAPS) {
+		assert.ok(VOTES.some(({ command }) => command === `callvote map ${id}`));
+	}
+});
+
+test('slow graphics are recognised', () => {
+	const cards = {
+		'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)': 'card',
+		'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)': 'card',
+		'ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)': 'card',
+		'ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)': 'card',
+		'ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00003EA0) Direct3D11 vs_5_0 ps_5_0, D3D11)': 'built-in',
+		'ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)': 'built-in',
+		'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)': 'software',
+	};
+	for (const [name, kind] of Object.entries(cards)) {
+		assert.equal(describeCard(name), kind, name);
+	}
+});
+
+test('a smaller picture keeps the shape of the window', () => {
+	assert.deepEqual(fitPixels(1920, 1080, 1920 * 1080), [1920, 1080]);
+	const [width, height] = fitPixels(3840, 2160, 1280 * 720);
+	assert.deepEqual([width, height], [1280, 720]);
 });

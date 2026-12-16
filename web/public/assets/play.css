@@ -623,3 +623,68 @@ body.debug #log {
 	color: inherit;
 	font: inherit;
 }
+.room-panel__buttons {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
+}
+
+/* Advice about hosting and lag, and the picture setting */
+.advice {
+	margin: 14px 0 0;
+	font-size: 14px;
+	color: var(--paper-ink-soft);
+}
+.advice summary {
+	color: var(--paper-ink);
+	font-weight: 700;
+	cursor: pointer;
+}
+.advice p {
+	margin: 8px 0;
+}
+.advice ol,
+.advice ul {
+	margin: 8px 0;
+	padding-left: 22px;
+}
+.advice li {
+	margin: 4px 0;
+}
+.advice b {
+	color: var(--paper-ink);
+}
+.picture {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	margin: 14px 0 0;
+	font-size: 14px;
+	color: var(--paper-ink);
+}
+.picture select {
+	padding: 4px 6px;
+	border: 1.5px solid rgb(42 36 24 / 0.35);
+	border-radius: 2px;
+	background: rgb(255 255 255 / 0.35);
+	color: inherit;
+	font: inherit;
+}
+.picture small {
+	color: var(--paper-ink-soft);
+}
+.slow-graphics {
+	margin: 0 0 20px;
+	padding: 12px 14px;
+	border: 1.5px solid var(--stamp);
+	color: var(--paper-ink);
+	font-size: 14px;
+}
+
+/* Out of reach while the mouse is in the game, and they cover the compass */
+.playing .corner-controls,
+.playing .room-panel,
+.playing .invite-box {
+	display: none;
+}

@@ -12,8 +12,8 @@
 <p align="center">
   <a href="https://patryk-hd.github.io/etjs/room/">Create a room</a> ·
   <a href="https://patryk-hd.github.io/etjs/">Website</a> ·
-  <a href="docs/DEVLOG.md">Dev log</a> ·
-  <a href="docs/GETTING-STARTED.md">Getting started</a>
+  <a href="docs/HOSTING.md">Hosting and lag</a> ·
+  <a href="docs/DEVLOG.md">Dev log</a>
 </p>
 
 <p align="center">
@@ -24,27 +24,61 @@
 
 ---
 
-etjs brings the ET: Legacy engine to the browser, both the game and its dedicated server. A match runs in the browser of the player who creates the room, and friends connect straight to it. An optional gateway also joins the public ET: Legacy servers.
+etjs runs the ET: Legacy engine in the browser, both the game and its server. A match runs in the browser of the player who creates the room, and friends connect straight to it.
 
 > [!IMPORTANT]
-> **Rooms are new and need testers.** They have been tested on one computer, not yet across the internet or with full teams. Public ET: Legacy servers can't be joined from the website: for that, run etjs on your own computer ([step-by-step guide](docs/GETTING-STARTED.md)) or on a server ([docs/HOSTING.md](docs/HOSTING.md)).
->
-> etjs does not include Enemy Territory game data. Each player's browser downloads the original packs (228 MB, once) from ET: Legacy's mirror after they accept id Software's license, or gets them from a folder you provide.
+> **Rooms are new and need testers.** So far they have been played on one computer, not yet across the internet or with full teams. Tell us how it goes in the [issues](https://github.com/patryk-hd/etjs/issues).
 
-## What works today
+## Play
 
-- **Rooms**: choose 1v1 to 6v6 and one of the six original maps, send the link, pick teams, press F3. Stopwatch, on ET: Legacy's competition rules (based on ETPro's). The host can start the next map for everyone.
-- The ET: Legacy **v2.86.2** client (renderer1, cgame and ui) runs in Chrome and Safari through WebGL1 GL emulation.
-- It **joins live public ET: Legacy servers** (2.86.2, 2.86.0, 2.84.0 and 2.83.2) through the gateway and plays alongside native clients.
-- **Map downloads** (`sv_wwwBaseURL`) go through the server's download proxy. Downloads through the game server also work.
-- **Live server browser** polls the master server and lists browser-ready servers first.
-- **Pure servers** work. Servers that ship their own client code (custom cgame paks, other mods) are refused with a clear message, taken off the server list for a day, and another server is offered.
+1. **Create a room** on the [website](https://patryk-hd.github.io/etjs/room/): choose 1v1 to 6v6 and a map.
+2. **Send the link** to your friends (the Invite button copies it). They open it and pick a name.
+3. **Press L** to pick a team and class, then **F3** when you are ready. The match starts when everyone is.
 
-See [docs/STRATEGY.md](docs/STRATEGY.md) for the plan, the decisions behind it and the roadmap. Next up are the WebGL2 renderer, input and pointer lock, and full-download/bring-your-own data modes.
+Stopwatch: both teams attack once, and the faster attack wins. The six original maps are there: Radar, Oasis, Gold Rush, Battery, Fuel Dump and Rail Gun.
+
+You need a desktop or laptop with a current browser, best Chrome or Edge. The first visit downloads the original game files once (228 MB, from ET: Legacy's mirror, after you accept id Software's license). After that a match opens in a few seconds.
+
+## Who should host?
+
+Everyone's game goes through the player who created the room, so pick that player with care:
+
+1. **The best line:** a network cable, not Wi-Fi, and 5 Mbit/s of upload or more.
+2. **The most central place:** delay grows with distance to the host.
+3. **A fast computer** with Chrome or Edge, plugged in.
+
+While hosting, keep the tab open and stop VPNs, downloads and streams at home. The host has no delay of their own, so for a fair match let someone who only watches host, or take turns.
+
+**Everyone:** network cable or 5 GHz Wi-Fi close to the router, other tabs closed, full screen (Alt+Enter). The room shows how far the host is before you join: under 50 ms is great.
+
+The full guide, with what to do when someone can't connect: **[Host a match with the least lag](docs/HOSTING.md)**.
+
+## Match controls
+
+The rules are ET: Legacy's competition rules, based on ETPro's, with their controls:
+
+- **F3** ready, **F4** not ready. **F1** votes yes, **F2** no.
+- **Votes:** another map, restart the round, start the match over, swap sides, coin toss, time limit, give up the round, kick, mute, referee. More than half of the players must agree.
+- **Pauses:** `/pause` and `/unpause`, a few times for each team.
+- **The host**, without a vote: next map and team size, pause, resume, swap sides, start over.
+
+The common ones are behind the **Room** button above the game. [The full list](docs/HOSTING.md#match-controls)
+
+## How fast is it?
+
+Measured on an Apple M1 in a Chromium browser with a 60 Hz screen, two players in a 1v1 on one computer (December 2026):
+
+| | |
+| --- | --- |
+| From "Create room" to the game, files already there | about 3 s |
+| Frames | 60 of 60 a second, none late in a 15 s fight |
+| Work per frame | 1.5 to 3 ms of the 16.7 ms there are |
+| Updates from the host | 40 a second; 125 commands a second back |
+| The match itself | about 4% of one core, at most 2 ms at a time |
+
+How it gets there is in the [dev log](docs/DEVLOG.md).
 
 ## How it works
-
-### Rooms
 
 ```
  host's browser                                        friend's browser
@@ -57,43 +91,29 @@ See [docs/STRATEGY.md](docs/STRATEGY.md) for the plan, the decisions behind it a
                      encrypted connection details only
 ```
 
-- The room's code is in the link after `#`, so no web server sees it. It encrypts the connection details (AES-GCM) that both sides exchange through a few free public relays ([config.js](web/public/config.js)).
-- The game then goes straight between the players over WebRTC, unordered and without resending, like UDP. Players can see each other's internet address, and the host could cheat: play with people you know.
-- Some networks refuse direct connections. A TURN server can be added in `config.js`; none is set.
-- The room ends when the host closes the tab. After a reload it opens again and everyone rejoins.
+- **Engine**: [ET: Legacy](https://github.com/etlegacy/etlegacy) 2.86.2 as a git submodule (`engine/etlegacy`, branch [`etjs/wasm`](https://github.com/patryk-hd/etlegacy/tree/etjs/wasm) of our fork) with a small Emscripten port. It draws with WebGL 2 and plays sound from its own audio thread.
+- **The match** is ET: Legacy's dedicated server, compiled to WebAssembly. It runs in a worker of the host's tab, so drawing and the match don't hold each other up.
+- **The link** holds the room's code after `#`, so no web server sees it. The code encrypts the connection details (AES-GCM) that both sides exchange through a few free public relays ([config.js](web/public/config.js)).
+- **The game** then goes straight between the players over WebRTC, unordered and without resending, like UDP. Some networks refuse such connections. A TURN server can be added in `config.js`; none is set.
+- **Trust**: players can see each other's internet address, and the host could cheat, so play with people you know. The browser only runs game code shipped with etjs.
+- **The room** ends when the host closes the tab. After a reload it opens again and everyone rejoins.
 
-### Public servers
-
-```
- browser                                   etjs server                     internet
-┌──────────────────────────────┐   WS    ┌───────────────────────┐  UDP  ┌──────────────────┐
-│ etl.wasm  (ET: Legacy engine)│◄───────►│ gateway  /udp/ip/port │◄─────►│ ET: Legacy server│
-│ cgame/ui.mp.wasm32.so        │  HTTP   │ download proxy  /dl   │ HTTP  │ fast-download web│
-│ WebGL · Web Audio · IndexedDB│◄───────►│ server list /api/...  │◄─────►│ master server    │
-└──────────────────────────────┘         │ site + game data      │       └──────────────────┘
-                                         └───────────────────────┘
-```
-
-- **Engine**: [ET: Legacy](https://github.com/etlegacy/etlegacy) as a git submodule (`engine/etlegacy`, branch [`etjs/wasm`](https://github.com/patryk-hd/etlegacy/tree/etjs/wasm) of our fork) with a small Emscripten port: `cmake/ETLEmscripten.cmake`, platform defines, a Fetch-based download backend and GL fixes. The engine is a `MAIN_MODULE`, and `cgame`/`ui` are `SIDE_MODULE`s loaded with `dlopen`.
-- **Networking**: each UDP socket in the engine becomes a WebSocket to `ws(s)://<site>/udp/<ip>/<port>`. The gateway relays datagrams and, by default, only to servers listed by the master server.
-- **Fair play**: the browser only runs game code shipped with the client, never code from downloaded pk3 files. See [docs/STRATEGY.md §6](docs/STRATEGY.md#6-fair-play-keeping-aimbots-and-wallhacks-out).
+etjs does not include Enemy Territory's game data.
 
 ## Repository layout
 
 | Path | What |
 | --- | --- |
 | `engine/etlegacy` | ET: Legacy submodule (v2.86.2 plus the etjs Emscripten port) |
-| `scripts/build-client.sh` | Builds the WebAssembly client and the room server into `web/public/engine` |
-| `gateway/` | Node server (`src/server.mjs`): WebSocket-to-UDP gateway, download proxy, server list API, static site |
-| `web/public/` | Website (`/`), rooms (`/room/`, code in `rooms/`), public servers (`/play/`), client loader (`etjs.js`) and its argument checks (`args.js`) |
-| `deploy/` | Installer and Compose file for a public server with https |
-| `docs/` | Guides, strategy, architecture decisions and roadmap |
+| `scripts/build-client.sh` | Builds the game, the match server and the room rules into `web/public/engine` |
+| `scripts/pages-site.mjs` | Makes the static website |
+| `web/public/` | Website (`/`), rooms (`/room/`, code in `rooms/`) and the game's loader (`etjs.js`) |
+| `gateway/` | Local web server for development, and the tests |
+| `docs/` | [Hosting and lag](docs/HOSTING.md), [running it yourself](docs/GETTING-STARTED.md), [dev log](docs/DEVLOG.md), [backlog](docs/BACKLOG.md), [strategy](docs/STRATEGY.md) |
 
-## Quick start
+## Work on etjs
 
-New to this? Follow the **[step-by-step guide](docs/GETTING-STARTED.md)**. The short version, if you already have the tools:
-
-Requirements: [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) (tested with 7.0.5), CMake, Ninja and Node.js 20+.
+The **[step-by-step guide](docs/GETTING-STARTED.md)** has everything. The short version needs the [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) (tested with 7.0.5), CMake, Ninja and Node.js 20+.
 
 ```bash
 git clone --recurse-submodules https://github.com/patryk-hd/etjs.git && cd etjs
@@ -111,40 +131,7 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:8080, then create a room or pick a server. Add `?debug` to `/room/` or `/play/` to see the engine console.
-
-### Docker
-
-```bash
-make client && docker compose up --build
-```
-
-For a public server with https, see [docs/HOSTING.md](docs/HOSTING.md).
-
-### Configuration
-
-| Variable | Default | |
-| --- | --- | --- |
-| `ETJS_DATA_DIR` | `/Applications/ETLegacy` | Directory with `etmain/pak0.pk3`–`pak2.pk3`. Without them, browsers use `ETJS_GAME_FILES_URL` |
-| `ETJS_GAME_FILES_URL` | ET: Legacy's mirror | Site with `etmain/pak0.pk3`–`pak2.pk3` that allows cross-origin requests |
-| `ETJS_HOST` / `ETJS_PORT` | `127.0.0.1` / `8080` | Listen address |
-| `ETJS_POLICY` | `master` | Gateway targets: `master` (listed servers only) or `any` |
-| `ETJS_ALLOW_PRIVATE` | `1` on localhost | Let the gateway reach LAN servers |
-| `ETJS_ALLOWED_ORIGINS` | none | Comma-separated origins of other sites that may use this server (its own pages always can) |
-| `ETJS_TRUST_PROXY` | off | `1` behind a reverse proxy that sets `X-Forwarded-For` (used for per-client limits) |
-| `ETJS_STATE_DIR` | `.cache/gateway` | Keeps the servers players found not working, across restarts |
-| `ETJS_CLIENT_VERSION` | `v2.86.2` | Server version marked browser-ready |
-
-### Security
-
-The server is built to be exposed to the internet:
-
-- **Gateway**: it only relays to servers listed by the master (or LAN servers in development), only for pages from allowed origins, and never to private or reserved addresses. Limits per client: 16 sockets, 4 KB packets, 300 packets/s, 60 s idle timeout.
-- **Download proxy**: `.pk3` files only, public addresses on web ports, at most 3 redirects and 512 MB. Two downloads per client and 64 in total.
-- **Pages**: a strict Content Security Policy (no inline script, `wasm-unsafe-eval` only for WebAssembly), `nosniff`, no framing.
-- **Client**: player names and server addresses are checked before they reach the engine's command line. Code from downloaded pk3 files never runs.
-
-Put it behind a TLS-terminating reverse proxy in production ([deploy/](deploy) does), so pages use `https://` and the gateway `wss://`. Browsers also keep the game files only on `https://` pages (and on localhost).
+Open http://127.0.0.1:8080/room/.
 
 ## Contributing
 

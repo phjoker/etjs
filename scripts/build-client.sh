@@ -53,16 +53,38 @@ cp -R "$ENGINE_DIR/etmain/." "$STAGE/"
 if [[ -f "$BUILD_DIR/etmain/ui/version_generated.h" ]]; then
   cp "$BUILD_DIR/etmain/ui/version_generated.h" "$STAGE/ui/"
 fi
-# Room formats ET: Legacy has no rules for, from the closest ones it has. Its
-# 1on1 rules are for special maps: field ops only, so nobody could do the
-# objectives of the original maps.
+# The rules of a room, 1v1 to 6v6: ET: Legacy's competition rules, except:
+# - No automatic demo recording (cg_autoaction). It would write to the browser's
+#   storage all match long, and nobody could get at the file. No game log either.
+# - 1v1 and 2v2 come from the 3on3 rules, 4v4 from the 5on5 ones. ET: Legacy's
+#   1on1 rules are for special maps: field ops only, so nobody could do the
+#   objectives of the original maps.
+# - The 5on5 and 6on6 rules only know Oasis by its later name, and would give
+#   the original 30 minutes a round.
 room_rules() { # <players a side> <rules they come from>
-  sed -e "s/^configname .*/configname \"^1etjs ^7rooms ^2${1}on${1}\"/" -e "s/legacy$2\.log/etjs$1.log/" \
-    "$STAGE/configs/legacy$2.config" > "$STAGE/configs/etjs$1.config"
+  local rules="$STAGE/configs/etjs$1.config"
+  sed -e "s/^configname .*/configname \"^1etjs ^7rooms ^2${1}on${1}\"/" \
+    -e "s/set g_log .*/set g_log \"\"/" -e '/sv_cvar cg_autoaction/d' \
+    "$STAGE/configs/legacy$2.config" > "$rules"
+  if ! grep -q '^map oasis$' "$rules"; then
+    { echo; sed -n '/^map sw_oasis_b3/,/^}/p' "$rules" | sed 's/^map .*/map oasis/'; } >> "$rules"
+  fi
 }
 room_rules 1 3
 room_rules 2 3
+room_rules 3 3
 room_rules 4 5
+room_rules 5 5
+room_rules 6 6
+# A new player's settings, on top of preset_high.cfg: what the rules above want
+# (so joining changes nothing), and nothing that costs speed for little.
+cat > "$STAGE/etjs_defaults.cfg" <<'CFG'
+seta snaps 40
+seta r_detailtextures 0
+seta r_ext_multisample 0
+seta r_ext_texture_filter_anisotropic 4
+seta cg_autoAction 0
+CFG
 # A pure server wants to see its game code in a pak. The code itself is never
 # loaded from one in the browser, so these are only markers.
 for module in cgame ui; do

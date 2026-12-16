@@ -1,6 +1,6 @@
 // What a room can play: the six maps of the original game, 1v1 to 6v6, on
 // ET: Legacy's competition rules (based on the ETPro ones): Stopwatch, where
-// both teams attack once and the faster one wins. The etjs* rules are made by
+// both teams attack once and the faster one wins. The rules are made by
 // scripts/build-client.sh.
 
 import { PORT } from './packets.js';
@@ -8,10 +8,10 @@ import { PORT } from './packets.js';
 export const FORMATS = [
 	{ id: '1v1', side: 1, rules: 'etjs1' },
 	{ id: '2v2', side: 2, rules: 'etjs2' },
-	{ id: '3v3', side: 3, rules: 'legacy3' },
+	{ id: '3v3', side: 3, rules: 'etjs3' },
 	{ id: '4v4', side: 4, rules: 'etjs4' },
-	{ id: '5v5', side: 5, rules: 'legacy5' },
-	{ id: '6v6', side: 6, rules: 'legacy6' },
+	{ id: '5v5', side: 5, rules: 'etjs5' },
+	{ id: '6v6', side: 6, rules: 'etjs6' },
 ];
 
 export const MAPS = [
@@ -49,6 +49,30 @@ export function serverArgs({ map, format }) {
 		...Object.entries(settings).flatMap(([name, value]) => ['+set', name, String(value)]),
 		'+map', findMap(map).id,
 	];
+}
+
+/**
+ * Votes a player can call from the page: the ones ET: Legacy's competition
+ * rules allow and teams use. More than half of the players have to agree.
+ */
+export const VOTES = [
+	...MAPS.map(({ id, name }) => ({ name: `Play ${name}`, command: `callvote map ${id}` })),
+	{ name: 'Restart this round', command: 'callvote maprestart' },
+	{ name: 'Start the match over', command: 'callvote matchreset' },
+	{ name: 'Swap sides', command: 'callvote swapteams' },
+	{ name: 'Coin toss', command: 'callvote cointoss' },
+	{ name: 'Give up this round', command: 'callvote surrender' },
+];
+
+/** What the host can do without a vote. */
+export const HOST_COMMANDS = { pause: 'ref pause', resume: 'ref unpause', swap: 'swap_teams', over: 'reset_match' };
+
+/** What a line of the server's console says about the match, if anything: votes can change it. */
+export function matchFromLog(line) {
+	const text = line.replace(/\x1b\[[\d;]*m|\^./g, '');
+	const map = MAPS.find(({ id }) => id === /\bServer: (\w+)$/.exec(text.trim())?.[1]);
+	const format = FORMATS.find(({ side }) => side === Number(/etjs rooms (\d)on\1/.exec(text)?.[1]));
+	return { ...map && { map: map.id }, ...format && { format: format.id } };
 }
 
 /** Server commands that start a (new) match. */
