@@ -8,6 +8,8 @@ import { connectSocket, HOST_ADDRESS, playerAddress } from './packets.js';
 import { completeDescription, parseMessage, randomId, sendPacket } from './peer.js';
 
 const MAX_GUESTS = 24; // a few more than can play, for tabs that were left open
+const MAX_ATTEMPTS = 8; // of one guest, at a time
+const ATTEMPT_MS = 30_000; // to get through
 
 /**
  * @param {object} options
@@ -74,11 +76,30 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 		onGuests(present().map(({ name }) => ({ name })));
 	}
 
+	/** The guest got through on this connection: it replaces the one before. */
+	function adopt(guest, connection) {
+		if (guest.connection !== connection) {
+			const previous = guest.connection;
+			Object.assign(guest, { connection, game: null, room: null });
+			previous?.close();
+		}
+	}
+
+	/**
+	 * Answer an offer. The guest's current connection stays until the new one
+	 * really works: only whoever made the offer can complete it, not someone
+	 * who copied it from a relay.
+	 */
 	async function answer(guest, attempt, sdp) {
 		const connection = new RTCPeerConnection({ iceServers: network.iceServers });
-		guest.connection?.close();
-		Object.assign(guest, { connection, attempt, game: null, room: null });
+		setTimeout(() => {
+			guest.attempts.delete(attempt);
+			if (guest.connection !== connection) {
+				connection.close();
+			}
+		}, ATTEMPT_MS);
 		connection.ondatachannel = ({ channel }) => {
+			adopt(guest, connection);
 			channel.binaryType = 'arraybuffer';
 			if (channel.label === 'game') {
 				guest.game = channel;
@@ -104,8 +125,9 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 				};
 				channel.onmessage = ({ data }) => {
 					const message = parseMessage(data);
-					if (typeof message?.name === 'string') {
-						guest.name = sanitizeName(message.name);
+					const name = typeof message?.name === 'string' ? sanitizeName(message.name) : '';
+					if (name && name !== guest.name) {
+						guest.name = name;
 						tellGuests();
 					}
 				};
@@ -133,24 +155,24 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 			if (guests.size >= MAX_GUESTS) {
 				const gone = [...guests].find(([, { room }]) => room?.readyState !== 'open');
 				if (!gone) {
-					await meeting.send({ full: id });
+					await meeting.send({ full: id, attempt });
 					return;
 				}
 				guests.delete(gone[0]);
 				gone[1].connection?.close();
 				address = gone[1].address;
 			}
-			guest = { address, name: '' };
+			guest = { address, name: '', attempts: new Map() };
 			guests.set(id, guest);
 		}
-		if (guest.attempt !== attempt) {
-			guest.answer = answer(guest, attempt, sdp);
+		if (!guest.attempts.has(attempt)) {
+			if (guest.attempts.size >= MAX_ATTEMPTS) {
+				return;
+			}
+			guest.attempts.set(attempt, answer(guest, attempt, sdp));
 		}
 		// the guest repeats its offer until this reaches it
-		const reply = await guest.answer;
-		if (guest.attempt === attempt) {
-			await meeting.send({ answer: id, attempt, sdp: reply });
-		}
+		await meeting.send({ answer: id, attempt, sdp: await guest.attempts.get(attempt) });
 	}
 
 	const meeting = await meet({

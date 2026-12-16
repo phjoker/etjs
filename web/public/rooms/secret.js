@@ -30,6 +30,9 @@ const encoder = new TextEncoder();
 export async function openSecret(code) {
 	const topic = toHex(await sha256(encoder.encode(`etjs room topic ${code}`)));
 	const key = await crypto.subtle.importKey('raw', await sha256(encoder.encode(`etjs room key ${code}`)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+	// Anyone can watch the relays and send a message once more. Each is sealed
+	// with its own iv, so one that was read before is a copy.
+	const used = new Set();
 	return {
 		topic,
 		async seal(message) {
@@ -37,11 +40,16 @@ export async function openSecret(code) {
 			const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoder.encode(JSON.stringify(message))));
 			return btoa(String.fromCharCode(...iv, ...data));
 		},
-		/** The message, or null if it wasn't written with this room's code. */
+		/** The message, or null if it wasn't written with this room's code or was read before. */
 		async open(text) {
 			try {
 				const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-				const data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12) }, key, bytes.subarray(12));
+				const iv = bytes.subarray(0, 12);
+				const data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, bytes.subarray(12));
+				if (used.has(toHex(iv))) {
+					return null;
+				}
+				used.add(toHex(iv));
 				return JSON.parse(new TextDecoder().decode(data));
 			} catch {
 				return null;

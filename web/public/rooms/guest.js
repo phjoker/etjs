@@ -146,7 +146,7 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 		onMessage: (message) => {
 			if (message.answer === id) {
 				onAnswer(message).catch((error) => console.warn('bad answer from the host:', error));
-			} else if (message.full === id) {
+			} else if (message.full === id && message.attempt === attempt && state !== 'connected') {
 				setState('full');
 			}
 		},

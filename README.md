@@ -95,6 +95,7 @@ How it gets there is in the [dev log](docs/DEVLOG.md).
 - **The match** is ET: Legacy's dedicated server, compiled to WebAssembly. It runs in a worker of the host's tab, so drawing and the match don't hold each other up.
 - **The link** holds the room's code after `#`, so no web server sees it. The code encrypts the connection details (AES-GCM) that both sides exchange through a few free public relays ([config.js](web/public/config.js)).
 - **The game** then goes straight between the players over WebRTC, unordered and without resending, like UDP. Some networks refuse such connections. A TURN server can be added in `config.js`; none is set.
+- **Who gets in**: only people with the link ([details](docs/HOSTING.md#who-can-get-in)). Messages that someone copies from the relays and sends again are ignored.
 - **Trust**: players can see each other's internet address, and the host could cheat, so play with people you know. The browser only runs game code shipped with etjs.
 - **The room** ends when the host closes the tab. After a reload it opens again and everyone rejoins.
 

@@ -63,6 +63,37 @@ direct connections between players. Try these, in this order:
 1. Let another player create the room.
 2. Turn off the VPN, or try another network.
 
+## Try it by yourself
+
+**On one computer:** create a room, then open the invite link in a second
+*window* and put the two next to each other. A browser stops drawing a tab you
+can't see, so with two tabs in one window the hidden player stands still until
+you go back. Both windows use the same saved name: change one before you join.
+
+**On two computers:** create the room on one and open the link on the other.
+Each downloads the game files once. This is the better test, because the game
+really travels over your network. Guest Wi-Fi often keeps computers apart; use
+the normal one.
+
+In both cases pick a team in each game (L), then press F3 in each.
+
+## Who can get in?
+
+Only someone with the link. The room's code is 16 random characters after the
+`#`. Browsers don't send that part to web servers, and there are far too many
+codes to guess. The computers find each other through public relays, which only
+see encrypted messages and can't join or change them. The game itself goes
+straight between the players, encrypted.
+
+What to know:
+
+- **The link is the key.** Anyone it is forwarded to can join, so send it in a
+  private chat. If it got out, create a new room: it has a new link.
+- **Players can see each other's internet address**, as with any direct
+  connection. The relays and the servers that help to connect see the address of
+  whoever uses them, but not who plays with whom or anything in the match.
+- **The host runs the match** and could cheat. Play with people you trust.
+
 ## Match controls
 
 The rules are ET: Legacy's competition rules, which are based on ETPro's. Their

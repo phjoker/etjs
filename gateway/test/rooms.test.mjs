@@ -46,6 +46,23 @@ test('only the same room code can read a message', async () => {
 	assert.notEqual(room.topic, other.topic);
 });
 
+test('a copied message is not read twice', async () => {
+	const code = newCode();
+	const [guest, host] = [await openSecret(code), await openSecret(code)];
+	const sealed = await guest.seal({ offer: 1 });
+	assert.deepEqual(await host.open(sealed), { offer: 1 });
+	assert.equal(await host.open(sealed), null);
+	assert.equal(await host.open(` ${sealed}\n`), null);
+	assert.deepEqual(await host.open(await guest.seal({ offer: 1 })), { offer: 1 });
+});
+
+test('a changed message is not read', async () => {
+	const room = await openSecret(newCode());
+	const bytes = Buffer.from(await room.seal({ offer: 1 }), 'base64');
+	bytes[bytes.length - 1] ^= 1;
+	assert.equal(await room.open(bytes.toString('base64')), null);
+});
+
 test('only known maps and formats reach the server', () => {
 	for (const { id: format, rules } of FORMATS) {
 		for (const { id: map } of MAPS) {
@@ -62,8 +79,9 @@ test('only known maps and formats reach the server', () => {
 
 test('a vote that changes the match is seen in the server log', () => {
 	assert.deepEqual(matchFromLog('\x1b[0m   39625 Server: oasis\n'), { map: 'oasis' });
-	assert.deepEqual(matchFromLog('Config: ^1etjs ^7rooms ^22on2^7 loaded'), { format: '2v2' });
-	assert.deepEqual(matchFromLog('Guest: Server: not a map'), {});
+	assert.deepEqual(matchFromLog('    175 Config name is: ^1etjs ^7rooms ^22on2'), { format: '2v2' });
+	assert.deepEqual(matchFromLog('   39625 say: Guest: Server: oasis'), {});
+	assert.deepEqual(matchFromLog('say: Guest: Config name is: etjs rooms 6on6'), {});
 	assert.deepEqual(matchFromLog('Server: /etc/passwd'), {});
 });
 

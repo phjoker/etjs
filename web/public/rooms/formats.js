@@ -67,11 +67,14 @@ export const VOTES = [
 /** What the host can do without a vote. */
 export const HOST_COMMANDS = { pause: 'ref pause', resume: 'ref unpause', swap: 'swap_teams', over: 'reset_match' };
 
-/** What a line of the server's console says about the match, if anything: votes can change it. */
+/**
+ * What a line of the server's console says about the match, if anything: votes
+ * can change it. Only whole lines count: chat is in there too.
+ */
 export function matchFromLog(line) {
-	const text = line.replace(/\x1b\[[\d;]*m|\^./g, '');
-	const map = MAPS.find(({ id }) => id === /\bServer: (\w+)$/.exec(text.trim())?.[1]);
-	const format = FORMATS.find(({ side }) => side === Number(/etjs rooms (\d)on\1/.exec(text)?.[1]));
+	const text = line.replace(/\x1b\[[\d;]*m|\^./g, '').trim().replace(/^\d+\s+/, '');
+	const map = MAPS.find(({ id }) => text === `Server: ${id}`);
+	const format = FORMATS.find(({ side }) => text === `Config name is: etjs rooms ${side}on${side}`);
 	return { ...map && { map: map.id }, ...format && { format: format.id } };
 }
 

@@ -29,8 +29,30 @@ function recall() {
 }
 const remember = (value) => sessionStorage.setItem(MEMORY, JSON.stringify(value));
 
+/** Keep a place in a room for this tab. False if another tab has it. */
+async function claim(place) {
+	if (!navigator.locks) {
+		return true;
+	}
+	const take = () => new Promise((resolve) => {
+		navigator.locks.request(`etjs room ${place}`, { ifAvailable: true }, (lock) => {
+			resolve(Boolean(lock));
+			return lock && new Promise(() => {}); // until the tab closes
+		}).catch(() => resolve(true));
+	});
+	if (await take()) {
+		return true;
+	}
+	await new Promise((resolve) => setTimeout(resolve, 500)); // after a reload the old page may still have it
+	return take();
+}
+
 const linkCode = codeFromHash(location.hash);
-const before = recall();
+let before = recall();
+// "Duplicate tab" copies what a tab remembers. The copy is a new player.
+if (linkCode && before.code === linkCode && !await claim(`${linkCode} ${before.host ? 'host' : before.id}`)) {
+	before = {};
+}
 const hosting = !linkCode || (before.host === true && before.code === linkCode);
 const code = linkCode || newCode();
 addEventListener('hashchange', () => {
@@ -139,6 +161,9 @@ async function host(name) {
 	match.format = document.querySelector('input[name="format"]:checked').value;
 	match.map = document.querySelector('input[name="map"]:checked').value;
 	remember({ host: true, code, ...match });
+	if (!linkCode) {
+		claim(`${code} host`);
+	}
 	history.replaceState(null, '', `#${code}`);
 	room ??= await openRoom({
 		code,
@@ -274,6 +299,9 @@ function prepareGuest() {
 	const id = before.code === code && before.id ? before.id : randomId();
 	const joined = before.code === code && before.joined === true;
 	remember({ code, id, joined });
+	if (id !== before.id) {
+		claim(`${code} ${id}`);
+	}
 	return joinRoom({ code, network, id, onState, onInfo });
 }
 
