@@ -6,8 +6,10 @@ import createETL from './engine/etl.js';
 import { isValidPassword, isValidServerAddress, sanitizeName } from './args.js';
 import { findGameFiles, loadGameFiles } from './game-files.js';
 import { preferFastCard, renderSize } from './graphics.js';
+import { createPacer } from './pace.js';
 import { gatewayUrl, serverUrl } from './site.js';
 import { createSound } from './sound.js';
+import { isTouch, stageSize } from './stage.js';
 
 export { isValidPassword, isValidServerAddress, sanitizeName };
 
@@ -244,7 +246,7 @@ export async function startETJS(options) {
 	removeStaleLibraries(FS, '/home');
 	// saving takes time away from the game: wait for a moment without play
 	setInterval(() => {
-		if (!document.pointerLockElement) {
+		if (!document.pointerLockElement && !(isTouch && Module._Sys_EmscriptenScreen() === 0)) {
 			syncer.save();
 		}
 	}, 30_000);
@@ -280,7 +282,13 @@ export async function startETJS(options) {
 	} else {
 		routeSocketsThroughGateway(Module, gatewayUrl());
 	}
-	manageMouseCapture(canvas, Module);
+	if (isTouch) {
+		Module.etjsMouse = { x: 0, y: 0 }; // touch.js
+		Module._Sys_EmscriptenTouch(1);
+	} else {
+		manageMouseCapture(canvas, Module);
+		followMouse(canvas, Module);
+	}
 
 	const [width, height] = renderSize(options.picture);
 	const args = [
@@ -300,7 +308,8 @@ export async function startETJS(options) {
 		'+set', 'cg_autoAction', '0',
 		'+set', 'r_ext_multisample', '0',
 		'+set', 'r_fbo', '0',
-		'+set', 'cl_allowDownload', '1',
+		// in a room everybody has the same files: take none from a host
+		'+set', 'cl_allowDownload', options.transport ? '0' : '1',
 	];
 	if (name) {
 		args.push('+set', 'name', name);
@@ -355,6 +364,17 @@ export async function startETJS(options) {
 	Module.callMain(args);
 	startInputLoop(Module);
 	followWindowSize(Module, options.picture);
+	if (options.picture !== 'sharp') {
+		const pacer = createPacer({ setScale: Module._wgl_SetScale, busy: Module._Sys_EmscriptenBusy });
+		Module.etjsScale = pacer.scale;
+		const frame = (time) => {
+			if (!Module.etjsPaused) {
+				pacer.frame(time);
+			}
+			requestAnimationFrame(frame);
+		};
+		requestAnimationFrame(frame);
+	}
 	return Module;
 }
 
@@ -410,14 +430,52 @@ function manageMouseCapture(canvas, Module) {
 }
 
 /**
+ * Collect the mouse's movement for the engine (IN_PageMouse).
+ *
+ * Browsers hold mousemove back until the next picture. pointerrawupdate comes
+ * at once, so the commands between two pictures have the mouse as it is at that
+ * moment. mousemove then only adds what the raw events didn't have: all of it
+ * in browsers without them.
+ *
+ * One pixel of movement is one count, as in the desktop game: aiming feels the
+ * same in every window size, on every screen and with every picture setting.
+ */
+function followMouse(canvas, Module) {
+	const mouse = { x: 0, y: 0 };
+	Module.etjsMouse = mouse;
+	let rawX = 0;
+	let rawY = 0;
+	canvas.addEventListener('pointerrawupdate', (event) => {
+		if (event.pointerType === 'mouse') {
+			rawX += event.movementX;
+			rawY += event.movementY;
+			mouse.x += event.movementX;
+			mouse.y += event.movementY;
+		}
+	});
+	canvas.addEventListener('mousemove', (event) => {
+		mouse.x += event.movementX - rawX;
+		mouse.y += event.movementY - rawY;
+		rawX = 0;
+		rawY = 0;
+	});
+}
+
+/**
  * When the window size settles, ask the engine to render at the new size
  * (a video restart, like resizing the desktop game's window). Until then the
  * page keeps the old picture in proportion.
  */
 function followWindowSize(Module, picture) {
 	let timer = 0;
+	let shape = stageSize()[0] / stageSize()[1];
 	const apply = () => {
 		const [width, height] = renderSize(picture);
+		const now = stageSize()[0] / stageSize()[1];
+		if (isTouch && Math.abs(now / shape - 1) < 0.12) {
+			return; // only the browser's bars came or went: not worth a pause
+		}
+		shape = now;
 		try {
 			Module._Sys_EmscriptenResize(width, height);
 		} catch (error) {

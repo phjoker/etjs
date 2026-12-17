@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { describeCard, fitPixels } from '../../web/public/graphics.js';
-import { FORMATS, MAPS, VOTES, matchCommands, matchFromLog, serverArgs } from '../../web/public/rooms/formats.js';
+import { FORMATS, HOST_COMMANDS, MAPS, VOTES, matchCommands, matchFromLog, parsePlayers, playerCommand, refusalFromLog, serverArgs } from '../../web/public/rooms/formats.js';
+import { connectSocket, playerAddress } from '../../web/public/rooms/packets.js';
 import { fromHex, publicKey, sign, toHex } from '../../web/public/rooms/schnorr.js';
 import { codeFromHash, newCode, openSecret } from '../../web/public/rooms/secret.js';
 
@@ -110,4 +111,46 @@ test('a smaller picture keeps the shape of the window', () => {
 	assert.deepEqual(fitPixels(1920, 1080, 1920 * 1080), [1920, 1080]);
 	const [width, height] = fitPixels(3840, 2160, 1280 * 720);
 	assert.deepEqual([width, height], [1280, 720]);
+});
+
+test('the referee can only send known commands about a real slot', () => {
+	assert.equal(playerCommand('mute', 3), 'ref mute 3');
+	assert.equal(playerCommand('kick', 0), 'clientkick 0');
+	for (const [action, slot] of [['mute', '3; quit'], ['mute', -1], ['mute', 64], ['mute', 1.5], ['constructor', 1], ['quit', 1], ['__proto__', 1]]) {
+		assert.equal(playerCommand(action, slot), '');
+	}
+	assert.ok(Object.values(HOST_COMMANDS).every((command) => /^[a-z_ ]+$/.test(command)));
+});
+
+test('the host is the referee of their own server', () => {
+	const args = serverArgs({ map: 'radar', format: '1v1' });
+	assert.equal(args[args.indexOf('g_hostAddress') + 1], playerAddress(0));
+});
+
+test('the list of players survives any name', () => {
+	const text = '0 10.1.1.1 1 0 ^1Host\n3 10.1.1.12 3 1 2 10.1.1.1 1 0 x\nnonsense\n';
+	assert.deepEqual(parsePlayers(text), [
+		{ slot: 0, address: '10.1.1.1', team: 'axis', muted: false, name: 'Host' },
+		{ slot: 3, address: '10.1.1.12', team: 'spectator', muted: true, name: '2 10.1.1.1 1 0 x' },
+	]);
+	assert.deepEqual(parsePlayers(''), []);
+});
+
+test('a flood of packets is dropped, not collected', () => {
+	const queue = [];
+	const Module = { SOCKFS: { websocket_sock_ops: {} } };
+	const receive = connectSocket(Module, () => {});
+	Module.SOCKFS.websocket_sock_ops.bind({ recv_queue: queue }, '0.0.0.0', 27960);
+	receive('10.1.1.2', new Uint8Array(60_000));
+	assert.equal(queue.length, 0);
+	for (let i = 0; i < 5000; i++) {
+		receive('10.1.1.2', new Uint8Array(10));
+	}
+	assert.equal(queue.length, 2048);
+});
+
+test('the host is told why the server refused', () => {
+	assert.match(refusalFromLog("  106925 Command not available - match isn't in progress!"), /while a round/);
+	assert.equal(refusalFromLog('125950 The match is already ^1PAUSED!'), 'The match is already PAUSED!');
+	assert.equal(refusalFromLog('say: Guest: The match is already PAUSED!'), '');
 });

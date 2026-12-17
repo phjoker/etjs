@@ -150,10 +150,36 @@ controls are all there. The **Room** button above the game has the common ones.
 | Give up this round | `/callvote surrender` |
 | Change the time limit | `/callvote timelimit 12` |
 | Remove or mute a player | `/callvote kick <name>`, `/callvote mute <name>` |
-| Make someone referee | `/callvote referee <name>` |
 
 In a 1v1 both players must agree. Votes are closed while the scores are shown
 between rounds.
 
-**The host doesn't need a vote** for the next map, the team size, pause, resume,
-swapping sides or starting over: use the Room button.
+**The host doesn't need a vote** for the next map and the team size: use the Room
+button.
+
+## The host is the referee
+
+Whoever opened the room has the last word in a dispute, because the match runs on
+their computer. Players see the host as a referee in the game. Nobody can vote
+the host out, kick or mute them, and nobody else can become referee.
+
+In the **Room** panel, choose a player:
+
+| Button | What it does |
+| --- | --- |
+| Warn | everybody reads that the player was warned |
+| Mute, Unmute | no chat and no votes for that player |
+| To Axis, To Allies | puts the player in that team |
+| Out of team | the player watches from now on, and can join a team again |
+| Remove from room | ends the game and the connection; that browser tab can't come back |
+
+Below are the buttons for the match: pause, resume, everyone ready (starts even if
+someone isn't), restart the round, swap sides, start over, and lock the teams so
+that nobody joins or changes sides.
+
+**Lock the room** and nobody new can come in, even with the link. Players who were
+already there can, for example after a reload. Someone you removed could still open
+the link in a new tab, so lock the room as well if you want them to stay out.
+
+The host can also use the game's console: `/ref help` lists everything, such as
+`/ref mute <name>` or `/ref pause`.

@@ -10,6 +10,7 @@
 const EVERY_MS = 5000;
 const KEEP_MATCHES = 10;
 const MAX_ENTRIES = 6000; // of one player in one match: over 8 hours
+const MAX_TOTAL = 60_000; // of everybody together
 const MAX_EVENTS = 300;
 
 // ---------------------------------------------------------------- measuring
@@ -100,7 +101,7 @@ export function takeNotes({ Module, graphics, network, onEntry }) {
 		add({
 			game,
 			net: await network(),
-			size: `${Module.canvas.width}x${Module.canvas.height}`,
+			size: `${Module.canvas.width}x${Module.canvas.height}${Module.etjsScale?.() < 1 ? ` at ${Math.round(Module.etjsScale() * 100)}%` : ''}`,
 			...document.visibilityState === 'hidden' && { hidden: true },
 			...document.pointerLockElement && { mouse: true },
 			...document.fullscreenElement && { full: true },
@@ -211,13 +212,14 @@ export async function startReport(match) {
 		await remove(old);
 	}
 	const counts = new Map();
+	let total = 0;
 	return {
 		id,
 		/** @param {string} who the player's id in this room ("host" for the host) */
 		add(who, name, entry) {
 			const count = (counts.get(who) ?? 0) + 1;
 			counts.set(who, count);
-			if (count <= MAX_ENTRIES) {
+			if (count <= MAX_ENTRIES && ++total <= MAX_TOTAL) {
 				database.transaction('entries', 'readwrite').objectStore('entries').add({ match: id, who, name, entry });
 			}
 		},

@@ -1,0 +1,250 @@
+/* Phones and tablets: the game is always horizontal, with controls on top. */
+
+.for-touch,
+.touch-device .for-keys {
+	display: none;
+}
+.touch-device .for-touch {
+	display: revert;
+}
+.touch-device label.for-touch {
+	display: flex;
+}
+
+:root {
+	--left: env(safe-area-inset-left, 0px);
+	--right: env(safe-area-inset-right, 0px);
+	--bottom: env(safe-area-inset-bottom, 0px);
+	--top: env(safe-area-inset-top, 0px);
+}
+
+/* Held upright: turn the page by a quarter. Fixed parts then follow <body>. */
+:root.sideways {
+	--left: env(safe-area-inset-top, 0px);
+	--right: env(safe-area-inset-bottom, 0px);
+	--bottom: env(safe-area-inset-left, 0px);
+	--top: env(safe-area-inset-right, 0px);
+	overflow: hidden;
+}
+.sideways body {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: var(--stage-width);
+	height: var(--stage-height);
+	margin: 0;
+	transform: translateX(var(--stage-height)) rotate(90deg);
+	transform-origin: 0 0;
+}
+
+.touch {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.touch[hidden] {
+	display: none;
+}
+.touch button {
+	position: absolute;
+	padding: 0;
+	border: 1.5px solid rgb(232 220 190 / 0.4);
+	background: rgb(12 14 11 / 0.34);
+	color: rgb(240 230 205 / 0.9);
+	font: 700 11px/1 var(--font-mono);
+	text-shadow: 0 1px 2px #000;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.touch button.is-down,
+.touch button[aria-pressed="true"] {
+	border-color: var(--brass-2);
+	background: rgb(200 160 70 / 0.5);
+}
+
+/* the stick: rests at the left, comes to wherever the thumb lands */
+.touch__stick {
+	position: absolute;
+	left: calc(var(--left) + 104px);
+	top: calc(100% - var(--bottom) - 118px);
+	width: 116px;
+	height: 116px;
+	margin: -58px 0 0 -58px;
+	border: 1.5px solid rgb(232 220 190 / 0.35);
+	border-radius: 50%;
+	background: rgb(12 14 11 / 0.2);
+	opacity: 0.6;
+	pointer-events: none;
+}
+.touch__stick.is-down {
+	opacity: 1;
+}
+.touch__stick--sprint {
+	border-color: var(--brass-2);
+}
+.touch__stick i {
+	position: absolute;
+	inset: 32px;
+	border-radius: 50%;
+	background: rgb(232 220 190 / 0.45);
+}
+
+.touch .touch__round {
+	width: 54px;
+	height: 54px;
+	border-radius: 50%;
+}
+.touch .touch__fire {
+	right: calc(var(--right) + 78px);
+	bottom: calc(var(--bottom) + 84px);
+	width: 84px;
+	height: 84px;
+	font-size: 14px;
+}
+.touch .touch__aim {
+	right: calc(var(--right) + 172px);
+	bottom: calc(var(--bottom) + 92px);
+}
+.touch .touch__jump {
+	right: calc(var(--right) + 14px);
+	bottom: calc(var(--bottom) + 142px);
+}
+.touch .touch__crouch {
+	right: calc(var(--right) + 14px);
+	bottom: calc(var(--bottom) + 80px);
+}
+.touch .touch__prone {
+	right: calc(var(--right) + 14px);
+	bottom: calc(var(--bottom) + 204px);
+}
+.touch .touch__reload {
+	right: calc(var(--right) + 148px);
+	bottom: calc(var(--bottom) + 154px);
+}
+.touch .touch__use {
+	right: calc(var(--right) + 84px);
+	bottom: calc(var(--bottom) + 180px);
+}
+
+.touch__row {
+	position: absolute;
+	display: flex;
+	gap: 5px;
+}
+.touch .touch__row button,
+.touch .touch__more button {
+	position: static;
+	min-width: 50px;
+	height: 36px;
+	padding: 0 8px;
+	border-radius: 4px;
+}
+.touch__row--top {
+	top: calc(var(--top) + 48px);
+	left: calc(var(--left) + 12px);
+}
+.touch__row--weapons {
+	bottom: calc(var(--bottom) + 6px);
+	left: 50%;
+	translate: -50% 0;
+}
+
+.touch__more {
+	position: absolute;
+	top: calc(var(--top) + 90px);
+	left: calc(var(--left) + 12px);
+	display: none;
+	gap: 8px;
+	width: 264px;
+	padding: 10px;
+	border-radius: 4px;
+	background: rgb(12 14 11 / 0.85);
+}
+.touch--more .touch__more {
+	display: grid;
+}
+.touch__more div {
+	display: flex;
+	gap: 6px;
+}
+.touch__more div button {
+	flex: 1;
+}
+.touch__more input {
+	min-width: 0;
+	padding: 8px;
+	border: 1px solid rgb(232 220 190 / 0.35);
+	background: #000;
+	color: #fff;
+	font: 16px var(--font-mono); /* smaller, and iPhones zoom in */
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.touch .touch__back {
+	top: calc(var(--top) + 8px);
+	left: calc(var(--left) + 12px);
+	display: none;
+	width: 72px;
+	height: 40px;
+	border-radius: 4px;
+}
+
+/* in a menu a finger is the mouse: nothing in its way but the way out */
+.touch:not([data-screen="match"]) > * {
+	display: none;
+}
+.touch[data-screen="menu"] .touch__back {
+	display: block;
+}
+
+/* the page's own buttons: small, in the middle of the top */
+.touch-device .corner-controls {
+	top: calc(var(--top) + 6px);
+	right: auto;
+	left: 50%;
+	translate: -50% 0;
+}
+.touch-device #deploy ~ .corner-controls {
+	right: 10px;
+	left: auto;
+	translate: none;
+}
+.touch-device .sound-toggle {
+	min-height: 34px;
+}
+.touch-device .sound-toggle span {
+	position: absolute;
+	clip-path: inset(50%);
+}
+.touch-device .room-panel {
+	max-height: calc(var(--stage-height, 100vh) - 60px);
+	z-index: 31;
+}
+.sideways .capture,
+.sideways .refused {
+	position: absolute;
+}
+.touch[data-screen="menu"]:not([hidden]) ~ .corner-controls {
+	display: none;
+}
+.touch-device label.picture {
+	flex-wrap: nowrap;
+}
+.touch__more label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: rgb(240 230 205 / 0.9);
+	font: 700 11px/1 var(--font-mono);
+}
+.touch__more label input {
+	flex: 1;
+	padding: 0;
+}

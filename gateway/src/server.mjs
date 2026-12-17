@@ -90,6 +90,7 @@ const MIME = {
 	'.jpg': 'image/jpeg',
 	'.webp': 'image/webp',
 	'.svg': 'image/svg+xml',
+	'.webmanifest': 'application/manifest+json; charset=utf-8',
 	'.woff2': 'font/woff2',
 	'.ttf': 'font/ttf',
 	'.ico': 'image/x-icon',

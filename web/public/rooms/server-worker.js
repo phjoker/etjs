@@ -71,6 +71,14 @@ async function start({ packs, files, args }) {
 		Module._Sys_EmscriptenServerCommand(pointer);
 		Module._free(pointer);
 	};
+	let known = '';
+	setInterval(() => {
+		const players = Module.UTF8ToString(Module._Sys_EmscriptenServerPlayers());
+		if (players !== known) {
+			known = players;
+			postMessage({ players });
+		}
+	}, 1000);
 	Module.callMain(args);
 	// the first pass loads the map; only then can anyone connect
 	Module._Sys_EmscriptenServerFrame();

@@ -3,7 +3,7 @@
 // both teams attack once and the faster one wins. The rules are made by
 // scripts/build-client.sh.
 
-import { PORT } from './packets.js';
+import { playerAddress, PORT } from './packets.js';
 
 export const FORMATS = [
 	{ id: '1v1', side: 1, rules: 'etjs1' },
@@ -44,6 +44,7 @@ export function serverArgs({ map, format }) {
 		sv_advert: 0, // a private room: not on any server list
 		g_minGameClients: 2, // "waiting on 2 players" before anyone has picked a team
 		g_customConfig: findFormat(format).rules,
+		g_hostAddress: playerAddress(0), // the host is the referee
 	};
 	return [
 		...Object.entries(settings).flatMap(([name, value]) => ['+set', name, String(value)]),
@@ -65,7 +66,48 @@ export const VOTES = [
 ];
 
 /** What the host can do without a vote. */
-export const HOST_COMMANDS = { pause: 'ref pause', resume: 'ref unpause', swap: 'swap_teams', over: 'reset_match' };
+export const HOST_COMMANDS = {
+	pause: 'ref pause',
+	resume: 'ref unpause',
+	ready: 'ref allready',
+	restart: 'ref maprestart',
+	swap: 'swap_teams',
+	over: 'reset_match',
+	lock: 'ref lock',
+	unlock: 'ref unlock',
+};
+
+const PLAYER_COMMANDS = {
+	warn: (slot) => `ref warn ${slot} "by the referee"`,
+	mute: (slot) => `ref mute ${slot}`,
+	unmute: (slot) => `ref unmute ${slot}`,
+	axis: (slot) => `ref putaxis ${slot}`,
+	allies: (slot) => `ref putallies ${slot}`,
+	bench: (slot) => `ref remove ${slot}`,
+	kick: (slot) => `clientkick ${slot}`,
+};
+/** The server command for what the host does to one player, or '' if it isn't a known one. */
+export function playerCommand(action, slot) {
+	return Object.hasOwn(PLAYER_COMMANDS, action) && Number.isInteger(slot) && slot >= 0 && slot < SLOTS ? PLAYER_COMMANDS[action](slot) : '';
+}
+
+/** Why the server didn't do what the host asked, if that is what this line of its console says. */
+export function refusalFromLog(line) {
+	const text = line.replace(/\x1b\[[\d;]*m|\^./g, '').trim().replace(/^\d+\s+/, '');
+	if (/^Command not available - match isn't in progress/.test(text)) {
+		return 'That only works while a round is being played.';
+	}
+	return /^(The match is already (UN)?PAUSED!|Match already in progress!|Sorry, .*|".*" is already .*|".*" is not muted!|Cannot mute a referee\.)$/.test(text) ? text.slice(0, 120) : '';
+}
+
+const TEAMS = ['', 'axis', 'allies', 'spectator'];
+/** Read what Sys_EmscriptenServerPlayers says. */
+export function parsePlayers(text) {
+	return text.split('\n').flatMap((line) => {
+		const [, slot, address, team, muted, name] = /^(\d+) ([\d.]+) (\d+) (\d+) (.*)$/.exec(line) ?? [];
+		return slot ? [{ slot: Number(slot), address, team: TEAMS[team] ?? '', muted: muted !== '0', name: name.replace(/\^.|[\x00-\x1f\x7f]/g, '').slice(0, 35) }] : [];
+	});
+}
 
 /**
  * What a line of the server's console says about the match, if anything: votes

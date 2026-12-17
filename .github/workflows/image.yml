@@ -1,19 +1,8 @@
 # Publishes the etjs server image (x86 and ARM) to ghcr.io/<owner>/etjs.
 name: Image
 
+# Parked (docs/BACKLOG.md): only runs when someone starts it.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'engine/**'
-      - 'gateway/**'
-      - 'web/**'
-      - 'scripts/build-*.sh'
-      - 'scripts/emscripten-*'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - '.github/workflows/client.yml'
-      - '.github/workflows/image.yml'
   workflow_dispatch:
 
 permissions:
@@ -36,14 +25,14 @@ jobs:
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/etjs
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: client
           path: web/public/engine
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: actions/setup-node@v4
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Test the server
@@ -51,7 +40,7 @@ jobs:
         run: npm ci --workspaces=false && npm test
         working-directory: gateway
       - name: Build for this machine
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           load: true
@@ -66,16 +55,17 @@ jobs:
           curl -fsSi -H 'Origin: https://site.example' http://127.0.0.1:8080/api/servers | grep -i '^access-control-allow-origin: https://site.example'
           if curl -fsSi -H 'Origin: https://other.example' http://127.0.0.1:8080/api/servers | grep -i '^access-control-allow-origin'; then exit 1; fi
           docker logs etjs
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish for x86 and ARM
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
+          provenance: false # it would publish the commit details of whoever pushed
           push: true
           tags: |
             ${{ env.IMAGE }}:latest

@@ -1,8 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- etjs mark: a field compass rose inside a stencilled frame -->
-  <rect x="3" y="3" width="58" height="58" rx="3" stroke="#d0a54a" stroke-width="3" stroke-dasharray="12 4"/>
-  <circle cx="32" cy="32" r="17" stroke="#d0a54a" stroke-width="2.5"/>
-  <path d="M32 9v9M32 46v9M9 32h9M46 32h9" stroke="#d0a54a" stroke-width="2.5" stroke-linecap="square"/>
-  <path d="M32 19l5 13-5 13-5-13z" fill="#d0a54a"/>
-  <path d="M32 19l5 13h-10z" fill="#b3261e"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<!-- etjs emblem for small sizes -->
+<circle cx="256" cy="256" r="250" fill="#14160f"/><circle cx="256" cy="256" r="232" fill="none" stroke="#d0a54a" stroke-width="16"/><clipPath id="f"><circle cx="256" cy="256" r="222"/></clipPath><g clip-path="url(#f)"><path d="M0 0H512L0 512Z" fill="#55683a"/><path d="M512 0V512H0Z" fill="#a3221b"/></g>
+<path d="M256 2l40 74h-80z" fill="#d8382c" stroke="#14160f" stroke-width="10"/>
+<path d="M80.5 149.0L116.9 149.0L116.9 363.0L80.5 363.0L59.1 341.6L59.1 170.4ZM129.7 149.0L221.8 149.0L234.6 161.8L234.6 206.8L129.7 206.8ZM129.7 230.3L204.6 230.3L215.3 241.0L215.3 271.0L204.6 281.7L129.7 281.7ZM129.7 305.2L234.6 305.2L234.6 350.2L221.8 363.0L129.7 363.0ZM277.4 149.0L350.2 149.0L350.2 208.9L260.3 208.9L260.3 166.1ZM363.0 149.0L435.8 149.0L452.9 166.1L452.9 208.9L363.0 208.9ZM326.6 221.8L386.5 221.8L386.5 345.9L369.4 363.0L343.7 363.0L326.6 345.9Z" fill="#f3ead0" stroke="#14160f" stroke-width="34" stroke-linejoin="round" paint-order="stroke"/>
 </svg>

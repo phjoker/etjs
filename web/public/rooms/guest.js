@@ -12,6 +12,7 @@ const LOST_MS = 6000;
 
 /**
  * States: "searching" (no word from the host yet), "connecting", "connected",
+ * "locked" (nobody new may come in), "removed" (by the host, for good),
  * "blocked" (the host answered, but no direct connection works; still
  * trying), "full", "closed" (the host left; still looking, in case it was a
  * reload).
@@ -83,7 +84,9 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 		room.onclose = () => lost(mine);
 		room.onmessage = ({ data }) => {
 			const message = parseMessage(data);
-			if (message?.info) {
+			if (message?.removed) {
+				sentAway();
+			} else if (message?.info) {
 				onInfo(message.info);
 			} else if (message?.closed) {
 				hostLeft = true; // for good, or just reloading: keep looking
@@ -117,6 +120,11 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 		failures += which.remoteDescription && state !== 'connected' ? 1 : 0;
 		setState(hostLeft ? 'closed' : failures >= 2 ? 'blocked' : 'searching');
 		connect();
+	}
+
+	function sentAway() {
+		setState('removed');
+		close();
 	}
 
 	async function onAnswer({ attempt: answered, sdp }) {
@@ -158,8 +166,14 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 		onMessage: (message) => {
 			if (message.answer === id) {
 				onAnswer(message).catch((error) => console.warn('bad answer from the host:', error));
-			} else if (message.full === id && message.attempt === attempt && state !== 'connected') {
-				setState('full');
+			} else if (message.attempt === attempt && state !== 'connected') {
+				if (message.full === id) {
+					setState('full');
+				} else if (message.locked === id) {
+					setState('locked');
+				} else if (message.removed === id) {
+					sentAway();
+				}
 			}
 		},
 		// first relay reached: don't wait for the next repeat

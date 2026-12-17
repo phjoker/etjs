@@ -2,6 +2,7 @@
 // capture, the invite link and the first visit's license.
 
 import { siteUrl } from '../site.js';
+import { enterFullscreen, isTouch, stageSize } from '../stage.js';
 
 const $ = (id) => document.getElementById(id);
 if (new URLSearchParams(location.search).has('debug')) {
@@ -83,7 +84,7 @@ async function toggleFullscreen() {
 			await document.exitFullscreen();
 			return;
 		}
-		await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+		await enterFullscreen();
 		await navigator.keyboard?.lock?.(['Escape']);
 	} catch (error) {
 		console.debug('full screen refused:', error?.message ?? error);
@@ -127,7 +128,7 @@ updateCaptureHint();
 // Then the cover would block the game for good, so step aside and let the
 // game run with the normal mouse. A temporary refusal (Chrome refuses for
 // about a second after Esc) keeps the cover with a "try again" hint.
-let captureUnavailable = !HTMLCanvasElement.prototype.requestPointerLock;
+let captureUnavailable = isTouch || !HTMLCanvasElement.prototype.requestPointerLock;
 let captureFailures = 0;
 function resumeCapture() {
 	$('canvas').focus();
@@ -171,7 +172,7 @@ export function keepAspect(canvas) {
 		if (!canvas.width || !canvas.height) {
 			return;
 		}
-		const scale = Math.min(innerWidth / canvas.width, innerHeight / canvas.height);
+		const scale = Math.min(stageSize()[0] / canvas.width, stageSize()[1] / canvas.height);
 		canvas.style.width = `${Math.floor(canvas.width * scale)}px`;
 		canvas.style.height = `${Math.floor(canvas.height * scale)}px`;
 	};

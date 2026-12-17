@@ -13,6 +13,8 @@ import { randomId } from '../rooms/peer.js';
 import { deleteReports, listReports, saveReport, startReport, takeNotes } from '../rooms/report.js';
 import { codeFromHash, newCode } from '../rooms/secret.js';
 import { siteUrl } from '../site.js';
+import { enterFullscreen, isTouch, keepScreenOn, showHorizontally } from '../stage.js';
+import { startTouch } from '../touch.js';
 import { copyInvite, isMuted, keepAspect, log, showError, showLicense } from './game-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -71,6 +73,8 @@ const [roomInfo, roomMatch, roomPlayers, roomPing] = [$('room-info'), $('room-ma
 const describe = ({ map, format }) => `${findFormat(format).id} · ${findMap(map).name}`;
 let playing = false;
 let room = null;
+let guests = []; // the host's: who is connected
+let inGame = []; // the host's: who the game server knows
 
 // ---------------------------------------------------------------- the panel
 
@@ -81,6 +85,72 @@ function showPlayers(names) {
 		return item;
 	}));
 }
+
+const TEAM_NAMES = { axis: 'Axis', allies: 'Allies', spectator: 'watching' };
+let chosen = -1; // the slot of the player the host wants to do something about
+/** The host's list: choose a player to act as referee. */
+function showReferee(players, waiting) {
+	const focus = document.activeElement?.closest?.('#panel-players button')?.dataset;
+	const held = focus && { ...focus };
+	const button = (text, data) => {
+		const element = document.createElement('button');
+		element.type = 'button';
+		element.textContent = text;
+		Object.assign(element.dataset, data);
+		return element;
+	};
+	const rows = players.map((player) => {
+		const { slot, name, team, muted, host: isHost } = player;
+		const item = document.createElement('li');
+		const row = button(`${name || 'Unnamed'}${isHost ? ' (you)' : ''}`, { slot });
+		row.className = 'player';
+		row.setAttribute('aria-expanded', String(slot === chosen));
+		const about = document.createElement('small');
+		about.textContent = [TEAM_NAMES[team], muted && 'muted'].filter(Boolean).join(', ');
+		row.append(about);
+		item.append(row);
+		if (slot === chosen) {
+			const actions = document.createElement('div');
+			actions.className = 'player__actions';
+			actions.append(
+				...team === 'axis' ? [] : [button('To Axis', { slot, action: 'axis' })],
+				...team === 'allies' ? [] : [button('To Allies', { slot, action: 'allies' })],
+				...team === 'spectator' ? [] : [button('Out of team', { slot, action: 'bench' })],
+				...isHost ? [] : [
+					button('Warn', { slot, action: 'warn' }),
+					muted ? button('Unmute', { slot, action: 'unmute' }) : button('Mute', { slot, action: 'mute' }),
+					button('Remove from room', { slot, action: 'kick' }),
+				],
+			);
+			item.append(actions);
+		}
+		return item;
+	});
+	$('panel-players').replaceChildren(...rows, ...waiting.map((text) => {
+		const item = document.createElement('li');
+		item.textContent = text;
+		return item;
+	}));
+	if (held) {
+		// the list is made anew every time something changes
+		[...$('panel-players').querySelectorAll('button')].find(({ dataset }) => dataset.slot === held.slot && dataset.action === held.action)?.focus();
+	}
+}
+$('panel-players').addEventListener('click', ({ target }) => {
+	const { slot, action } = target.closest('button')?.dataset ?? {};
+	const player = inGame.find((one) => one.slot === Number(slot));
+	if (!hosting || !player) {
+		return;
+	}
+	if (!action) {
+		chosen = chosen === player.slot ? -1 : player.slot;
+	} else if (action !== 'kick' || confirm(`Remove ${player.name} from the room? They can't come back with this link in the same tab. Lock the room as well to keep them out for good.`)) {
+		$('panel-refused').hidden = true;
+		room.referee(action, player);
+		chosen = -1;
+	}
+	showRoom();
+});
 $('room-button').addEventListener('click', () => {
 	const open = $('room-panel').hidden;
 	$('room-panel').hidden = !open;
@@ -199,6 +269,7 @@ async function startNotes(Module, name) {
 		},
 	});
 }
+document.querySelector('[data-do="lag"]').addEventListener('pointerdown', () => markLag());
 let markedTimer = 0;
 function markLag() {
 	if (!notes) {
@@ -244,6 +315,19 @@ $('picture').value = PICTURES.some(({ id }) => id === localStorage.getItem('etjs
 $('picture').addEventListener('change', () => localStorage.setItem('etjs.picture', $('picture').value));
 const card = graphicsCard();
 $('slow-graphics').hidden = card !== 'software';
+document.body.classList.toggle('touch-device', isTouch);
+$('fullscreen').hidden = !document.documentElement.requestFullscreen; // iPhones
+// the same setting before the match and, under "More", during it
+let aim = Number(localStorage.getItem('etjs.aim')) || 5;
+const aimSliders = document.querySelectorAll('.aim-speed');
+for (const slider of aimSliders) {
+	slider.value = aim;
+	slider.addEventListener('input', () => {
+		aim = Number(slider.value);
+		localStorage.setItem('etjs.aim', aim);
+		aimSliders.forEach((other) => { other.value = aim; });
+	});
+}
 
 // ---------------------------------------------------------------- hosting
 
@@ -278,12 +362,16 @@ function prepareHost() {
 }
 
 let hostName = '';
-let guests = [];
 function showRoom() {
 	$('panel-match').textContent = describe(match);
 	$('match-map').value = match.map;
 	$('match-format').value = match.format;
-	showPlayers([hostName, ...guests.map(({ name }) => name || 'Someone is getting ready…')]);
+	const waiting = guests.filter(({ name }) => !name).map(() => 'Someone is getting ready…');
+	if (inGame.length) {
+		showReferee(inGame, waiting);
+	} else {
+		showPlayers([hostName, ...waiting]);
+	}
 }
 
 async function host(name) {
@@ -303,6 +391,19 @@ async function host(name) {
 			guests = list;
 			showRoom();
 			showLeft();
+		},
+		onPlayers: (players) => {
+			inGame = players;
+			if (!players.some(({ slot }) => slot === chosen)) {
+				chosen = -1;
+			}
+			showRoom();
+		},
+		onRefused: (why) => {
+			$('panel-refused').textContent = why;
+			$('panel-refused').hidden = false;
+			$('room-panel').hidden = false;
+			$('room-button').setAttribute('aria-expanded', 'true');
 		},
 		onRelays: (connected) => {
 			$('panel-warning').hidden = connected > 0;
@@ -351,10 +452,13 @@ $('match').addEventListener('submit', (event) => {
 });
 $('host-controls').addEventListener('click', ({ target }) => {
 	if (target.dataset.command) {
+		$('panel-refused').hidden = true;
 		room.command(target.dataset.command);
 		backToGame();
 	}
 });
+
+$('lock-room').addEventListener('change', ({ target }) => room.setLocked(target.checked));
 
 // ---------------------------------------------------------------- joining
 
@@ -363,6 +467,8 @@ const STATES = {
 	connecting: 'Found it. Connecting to the host…',
 	blocked: 'The host was found, but your networks won’t connect directly. Still trying. Another network (a phone hotspot, no VPN) or another friend as the host usually helps.',
 	full: 'This room is full.',
+	locked: 'The host has locked the room: nobody new can come in right now. Ask them to unlock it.',
+	removed: 'The host removed you from this room.',
 	closed: 'If they come back, you rejoin automatically.',
 };
 let session = '';
@@ -399,11 +505,11 @@ function onState(state) {
 	roomMatch.textContent = STATES[state];
 	roomPlayers.textContent = '';
 	if (playing) {
-		const left = state === 'closed';
+		const left = state === 'closed' || state === 'removed';
 		if (left) {
 			window.etl?.etjsPause?.(true); // the page loads again when the host is back
 		}
-		showLost(left ? 'The host left the room' : 'Connection to the host lost', STATES[state], left);
+		showLost({ closed: 'The host left the room', removed: 'You are out of the room' }[state] ?? 'Connection to the host lost', STATES[state], left);
 	}
 }
 
@@ -488,6 +594,9 @@ $('enlist').addEventListener('submit', async (event) => {
 	}
 	$('name').value = name;
 	localStorage.setItem('etjs.name', name);
+	if (isTouch && navigator.userActivation?.isActive !== false) {
+		enterFullscreen().catch(() => {}); // only right after a tap
+	}
 	$('go').disabled = true;
 	$('loading').hidden = false;
 	$('status').classList.remove('error');
@@ -524,8 +633,25 @@ $('enlist').addEventListener('submit', async (event) => {
 		if ($('share').checked) {
 			startNotes(window.etl, name).catch((error) => console.warn('no match report:', error));
 		}
+		showHorizontally();
 		$('deploy').remove();
 		keepAspect($('canvas'));
+		keepScreenOn();
+		if (isTouch) {
+			startTouch({
+				layer: $('touch'),
+				canvas: $('canvas'),
+				Module: window.etl,
+				run: runCommand,
+				aimSpeed: () => 0.7 * aim,
+			});
+			// after a reload the match starts without a tap: full screen on the first one
+			$('touch').addEventListener('pointerup', () => {
+				if (!document.fullscreenElement) {
+					enterFullscreen().catch(() => {});
+				}
+			}, { once: true });
+		}
 		$('canvas').focus();
 	} catch (error) {
 		console.error(error);

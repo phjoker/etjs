@@ -582,7 +582,8 @@ body.debug #log {
 .room-panel__match {
 	font-weight: 700;
 }
-#panel-warning {
+#panel-warning,
+#panel-refused {
 	margin-top: 8px;
 	color: var(--brass-2);
 }
@@ -715,4 +716,60 @@ body.debug #log {
 }
 .refused__actions .btn--ghost {
 	color: var(--paper-ink);
+}
+
+/* the host as referee */
+.room-panel .player {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+	padding: 5px 6px;
+	border: 0;
+	border-left: 2px solid transparent;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.room-panel .player:hover,
+.room-panel .player[aria-expanded="true"] {
+	border-left-color: var(--brass-2);
+	background: rgb(232 220 190 / 0.1);
+}
+.player small {
+	color: var(--text-dim);
+}
+.player__actions {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 5px;
+	padding: 5px 0 10px;
+}
+.player__actions button {
+	min-height: 30px;
+	padding: 4px 6px;
+	border: 1px solid rgb(232 220 190 / 0.35);
+	border-radius: 2px;
+	background: #000;
+	color: inherit;
+	font: 700 11px/1.2 var(--font-mono);
+	cursor: pointer;
+}
+.player__actions button:hover {
+	border-color: var(--brass-2);
+}
+.player__actions [data-action="kick"] {
+	grid-column: 1 / -1;
+	border-color: var(--stamp, #b3261e);
+}
+.room-panel .room-panel__lock {
+	grid-template-columns: auto 1fr;
+	gap: 8px;
+	margin: 10px 0 6px;
+}
+#host-controls p {
+	font-size: 11px;
+	color: var(--text-dim);
 }

@@ -2,16 +2,66 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Room · etjs</title>
 <meta name="description" content="Play Enemy Territory with friends, 1v1 to 6v6, straight from your browsers. Free, no install, no server.">
 <meta name="theme-color" content="#0c0e0b">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta property="og:title" content="Join my Enemy Territory room">
+<meta property="og:description" content="1v1 to 6v6 with friends, straight from the browser. Free, no install, no account.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://patryk-hd.github.io/etjs/assets/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/play.css">
+<link rel="stylesheet" href="../assets/touch.css">
 </head>
 <body>
 <canvas id="canvas" tabindex="-1"></canvas>
+
+<div class="touch" id="touch" data-screen="other" hidden>
+	<div class="touch__stick" aria-hidden="true"><i></i></div>
+	<div class="touch__row touch__row--top">
+		<button type="button" data-do="team">Team</button>
+		<button type="button" data-do="ready">Ready</button>
+		<button type="button" data-do="scores">Scores</button>
+		<button type="button" data-do="more">More</button>
+	</div>
+	<form class="touch__more">
+		<div>
+			<button type="button" data-do="yes">Vote yes</button>
+			<button type="button" data-do="no">Vote no</button>
+			<button type="button" data-do="lag">Mark lag</button>
+		</div>
+		<input type="text" name="text" maxlength="140" autocomplete="off" placeholder="Message" aria-label="Message">
+		<div>
+			<button type="submit" value="team">To team</button>
+			<button type="submit" value="all">To all</button>
+		</div>
+		<label>Aim speed <input type="range" class="aim-speed" min="1" max="10" step="0.5"></label>
+	</form>
+	<div class="touch__row touch__row--weapons">
+		<button type="button" data-do="knife">Knife</button>
+		<button type="button" data-do="pistol">Pistol</button>
+		<button type="button" data-do="gun">Gun</button>
+		<button type="button" data-do="grenade">Nade</button>
+		<button type="button" data-do="kit">Kit 1</button>
+		<button type="button" data-do="tool">Kit 2</button>
+		<button type="button" data-do="special">Kit 3</button>
+	</div>
+	<button type="button" class="touch__round touch__fire" data-do="fire">Fire</button>
+	<button type="button" class="touch__round touch__aim" data-do="aim">Aim</button>
+	<button type="button" class="touch__round touch__jump" data-do="jump">Jump</button>
+	<button type="button" class="touch__round touch__crouch" data-do="crouch" aria-pressed="false">Crouch</button>
+	<button type="button" class="touch__round touch__prone" data-do="prone">Prone</button>
+	<button type="button" class="touch__round touch__reload" data-do="reload">Reload</button>
+	<button type="button" class="touch__round touch__use" data-do="use">Use</button>
+	<button type="button" class="touch__back" data-do="back">Close</button>
+</div>
 
 <div class="capture" id="capture" hidden>
 	<button type="button" class="btn capture__btn" id="capture-btn">Click to resume</button>
@@ -41,7 +91,7 @@
 
 <div class="deploy" id="deploy">
 	<a class="brand deploy__top" href="../">
-		<img src="../assets/logo.svg" alt="" width="38" height="38">
+		<img src="../favicon.svg" alt="" width="44" height="44">
 		<span><b>ETJS</b><small>Back to HQ</small></span>
 	</a>
 
@@ -100,6 +150,7 @@
 				<li><b>The most central place.</b> Players far from the host have the most delay.</li>
 				<li><b>A fast computer</b>, plugged in, with Chrome or Edge.</li>
 			</ol>
+			<p>Play on a computer: phones and tablets are still experimental.</p>
 			<p>The host has no delay of their own. For a fair match, let someone who only watches host it, or take turns.</p>
 		</details>
 		<details class="advice" id="guest-advice" hidden>
@@ -114,6 +165,8 @@
 
 		<label class="picture">Picture <select id="picture"></select> <small>“Fastest” helps on older computers.</small></label>
 
+		<label class="picture for-touch">Aim speed <input type="range" class="aim-speed" min="1" max="10" step="0.5"></label>
+
 		<label class="picture"><input type="checkbox" id="share"> Help find lag: note how smoothly the game runs</label>
 		<details class="advice">
 			<summary>What is noted?</summary>
@@ -126,7 +179,8 @@
 			<button type="button" id="reports-delete">Delete all</button>
 		</details>
 
-		<p class="tip">In the game, <b>L</b> picks your team and class and <b>F3</b> says you are ready. The match starts when everyone is. In Stopwatch both teams attack once: the faster attack wins.</p>
+		<p class="tip for-touch">Left thumb: move, and push far to sprint. Right thumb: aim. Hold <b>Fire</b> and slide to aim while shooting. <b>Team</b> picks your team and class, <b>Ready</b> starts the match when everyone is. The game is always horizontal: turn your phone.</p>
+		<p class="tip for-keys">In the game, <b>L</b> picks your team and class and <b>F3</b> says you are ready. The match starts when everyone is. In Stopwatch both teams attack once: the faster attack wins.</p>
 		<p class="room-note" id="room-note"></p>
 	</form>
 </div>
@@ -158,13 +212,14 @@
 <aside class="room-panel" id="room-panel" aria-label="Room" hidden>
 	<p class="room-panel__match" id="panel-match"></p>
 	<p id="panel-warning" hidden></p>
+	<p id="panel-refused" role="status" hidden></p>
 	<h2>Players</h2>
 	<ul id="panel-players"></ul>
 	<form id="vote">
 		<h2>Call a vote</h2>
 		<label>For <select id="vote-what"></select></label>
 		<button class="btn btn--small" type="submit">Call vote</button>
-		<p>More than half of the players must agree: <b>F1</b> is yes, <b>F2</b> is no. You need to be in a team.</p>
+		<p>More than half of the players must agree: <span class="for-keys"><b>F1</b> is yes, <b>F2</b> is no.</span><span class="for-touch">vote under <b>More</b>.</span> You need to be in a team.</p>
 	</form>
 	<form id="match" hidden>
 		<h2>Next match</h2>
@@ -174,17 +229,24 @@
 		<p>You host, so this needs no vote. It ends the match being played; everyone stays in the room.</p>
 	</form>
 	<section id="host-controls" hidden>
-		<h2>This match</h2>
+		<h2>Referee: this match</h2>
 		<div class="room-panel__buttons">
 			<button type="button" class="btn btn--small" data-command="pause">Pause</button>
 			<button type="button" class="btn btn--small" data-command="resume">Resume</button>
+			<button type="button" class="btn btn--small" data-command="ready" title="Starts the match even if not everyone is ready">Everyone ready</button>
+			<button type="button" class="btn btn--small" data-command="restart">Restart round</button>
 			<button type="button" class="btn btn--small" data-command="swap">Swap sides</button>
 			<button type="button" class="btn btn--small" data-command="over">Start over</button>
+			<button type="button" class="btn btn--small" data-command="lock" title="Nobody can join or change teams">Lock teams</button>
+			<button type="button" class="btn btn--small" data-command="unlock">Unlock teams</button>
 		</div>
+		<label class="room-panel__lock"><input type="checkbox" id="lock-room"> Lock the room: nobody new can come in</label>
+		<p>Choose a player above to warn, mute, move or remove them. Everybody sees that you are the referee.</p>
 	</section>
 	<section id="report" hidden>
 		<h2>Match report</h2>
-		<p>Felt lag? Press <b>Alt+L</b> in that moment.</p>
+		<p class="for-keys">Felt lag? Press <b>Alt+L</b> in that moment.</p>
+		<p class="for-touch">Felt lag? Tap <b>More</b>, then <b>Mark lag</b>.</p>
 		<button type="button" class="btn btn--small" id="report-save">Save report</button>
 	</section>
 	<section>

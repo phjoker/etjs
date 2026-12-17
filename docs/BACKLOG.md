@@ -7,12 +7,18 @@ start fast and play smoothly. Everything else waits here.
 
 - Play across the internet with full teams, and measure delay, lost packets and
   the host's upload.
-- Test Firefox and Safari as well as Chrome.
+- Test Safari, and capturing the mouse in Firefox.
 - A relay (TURN) for networks that refuse direct connections. It must be free to
   use, which rules out most.
 - Keep the team after a page reload.
 - Map bans and picks by team captains.
 - More competition maps, where their authors allow it.
+
+**Phones (later)**
+
+- The controls and the horizontal view exist (`touch.js`, `stage.js`) but ran only
+  in an emulator. Try real Android phones and iPhones.
+- Memory: the game takes about 750 MB, which iPhones may refuse.
 
 **Parked**
 

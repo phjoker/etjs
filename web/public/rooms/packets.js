@@ -4,6 +4,8 @@
 
 export const HOST_ADDRESS = '10.1.0.1';
 export const PORT = 27960;
+const MAX_PACKET = 16 * 1024; // the engine sends pieces of 1.3 KB
+const MAX_WAITING = 2048;
 /** Address of player n (0 = the host's own game). */
 export const playerAddress = (n) => `10.1.1.${n + 1}`;
 
@@ -34,6 +36,9 @@ export function connectSocket(Module, send) {
 		return peer;
 	};
 	return (address, bytes) => {
-		socket?.recv_queue.push({ addr: address, port: PORT, data: bytes });
+		// like a real socket: nothing oversized, and what doesn't fit is lost
+		if (socket && bytes.length <= MAX_PACKET && socket.recv_queue.length < MAX_WAITING) {
+			socket.recv_queue.push({ addr: address, port: PORT, data: bytes });
+		}
 	};
 }

@@ -59,11 +59,13 @@ fi
 # - 1v1 and 2v2 come from the 3on3 rules, 4v4 from the 5on5 ones. ET: Legacy's
 #   1on1 rules are for special maps: field ops only, so nobody could do the
 #   objectives of the original maps.
+# - Nobody can be voted in as referee: that is the host, whose computer it is.
 # - The 5on5 and 6on6 rules only know Oasis by its later name, and would give
 #   the original 30 minutes a round.
 room_rules() { # <players a side> <rules they come from>
   local rules="$STAGE/configs/etjs$1.config"
   sed -e "s/^configname .*/configname \"^1etjs ^7rooms ^2${1}on${1}\"/" \
+    -e 's/setl vote_allow_referee .*/setl vote_allow_referee "0"/' \
     -e "s/set g_log .*/set g_log \"\"/" -e '/sv_cvar cg_autoaction/d' \
     "$STAGE/configs/legacy$2.config" > "$rules"
   if ! grep -q '^map oasis$' "$rules"; then

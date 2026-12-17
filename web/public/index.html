@@ -2,11 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>etjs · Enemy Territory in your browser</title>
 <meta name="description" content="Play Wolfenstein: Enemy Territory with friends in your browser, 1v1 to 6v6. Create a room, send the link, play. Free, no account, no install.">
 <meta name="theme-color" content="#0c0e0b">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="Enemy Territory in your browser">
+<meta property="og:description" content="1v1 to 6v6 with friends, straight from the browser. Free, no install, no account.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://patryk-hd.github.io/etjs/assets/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
@@ -14,14 +23,15 @@
 <header class="site-header">
 	<div class="wrap">
 		<a class="brand" href="./">
-			<img src="assets/logo.svg" alt="" width="38" height="38">
+			<img src="favicon.svg" alt="" width="44" height="44">
 			<span><b>ETJS</b><small>Enemy Territory · browser front</small></span>
 		</a>
 		<nav class="site-nav" aria-label="Main">
 			<a href="#briefing">How it works</a>
-			<a href="#hosting">Who hosts?</a>
-			<a href="#controls">Match controls</a>
+			<a href="#hosting">Hosting</a>
+			<a href="#controls">Controls</a>
 			<a href="#fair-play">Fair play</a>
+			<a href="https://ko-fi.com/patrykhd" target="_blank" rel="noopener noreferrer">Support</a>
 			<button type="button" class="sound-chip" id="site-sound" aria-pressed="false">
 				<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
 				<span data-label>Sound off</span>
@@ -67,6 +77,8 @@
 				</p>
 			</div>
 
+			<div class="hero__side">
+			<img class="hero__emblem" src="assets/logo.svg" alt="" width="168" height="168">
 			<article class="paper dossier" aria-label="Operation briefing">
 				<div class="dossier__head"><span>Field order Nº 84</span><span>Eyes only</span></div>
 				<h3>Operation Browser Front</h3>
@@ -74,6 +86,7 @@
 				<p><b>Situation:</b> the old squad is scattered, and the way back in has been a <span class="redacted">dusty installer</span> and a patch hunt. Not anymore.</p>
 				<span class="stamp">Open to all</span>
 			</article>
+			</div>
 		</div>
 	</section>
 
@@ -160,7 +173,7 @@
 			<ul class="checklist">
 				<li><span><b>Ready: F3</b><span>The countdown starts when every player is ready. F4 takes it back.</span></span></li>
 				<li><span><b>Vote: F1 yes, F2 no</b><span>Call a vote for another map, a restart of the round or the whole match, swapped sides, a coin toss, the time limit, a kick or giving up the round. More than half of the players must agree.</span></span></li>
-				<li><span><b>The host decides faster</b><span>From the Room panel, without a vote: next map and team size, pause, resume, swap sides, start over.</span></span></li>
+				<li><span><b>The host is the referee</b><span>From the Room panel, without a vote: warn, mute, move or remove a player, lock the teams or the room, pause, force the start, restart, swap sides, next map. Nobody can vote the host out.</span></span></li>
 				<li><span><b>Need a break?</b><span>Each team can pause the match a few times with /pause in the console, and /unpause to go on.</span></span></li>
 			</ul>
 		</div>
@@ -224,14 +237,17 @@
 			<h2>Report for duty</h2>
 			<p class="lede">All you need is one friend and a link.</p>
 			<a class="btn" href="room/">Create a room</a>
+			<p class="support">etjs is free, with no ads and no tracking. If you enjoy it, you can buy its developer a coffee.</p>
+			<a class="btn btn--small btn--ghost" href="https://ko-fi.com/patrykhd" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M17 10.5h1.5a3 3 0 0 1 0 6H17M8 3v3M12.5 3v3"/></svg>Buy me a coffee</a>
 		</div>
 	</section>
 </main>
 
 <footer class="site-footer">
 	<div class="wrap">
-		<a class="brand" href="./"><img src="assets/logo.svg" alt="" width="38" height="38"><b>ETJS</b></a>
+		<a class="brand" href="./"><img src="favicon.svg" alt="" width="44" height="44"><b>ETJS</b></a>
 		<div>
+			<p><a href="https://github.com/patryk-hd/etjs">Source code</a> · <a href="https://ko-fi.com/patrykhd" target="_blank" rel="noopener noreferrer">Buy me a coffee on Ko-fi</a></p>
 			<p>etjs is an independent, open-source community project under GPL-3.0, built on <a href="https://www.etlegacy.com">ET: Legacy</a> and the Wolfenstein: Enemy Territory GPL source code. It is not affiliated with or endorsed by id Software, ZeniMax Media, Bethesda, Microsoft, Splash Damage or the ET: Legacy team. Wolfenstein and Enemy Territory are trademarks of their respective owners.</p>
 		</div>
 	</div>

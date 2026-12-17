@@ -78,6 +78,16 @@ export async function createSound(muted) {
 		console.info('sound runs on the main thread:', error?.message ?? error);
 	}
 
+	// iPhones only let sound start when a finger is lifted (SDL tries when it lands)
+	let playing = true;
+	for (const type of ['touchend', 'click']) {
+		addEventListener(type, () => {
+			if (playing && context.state !== 'running') {
+				context.resume().catch(() => {});
+			}
+		}, { passive: true });
+	}
+
 	const proxy = new Proxy(context, {
 		get(target, key) {
 			if (key === 'destination') {
@@ -104,6 +114,7 @@ export async function createSound(muted) {
 			gain.gain.setTargetAtTime(on ? 0 : 1, context.currentTime, 0.015);
 		},
 		setPlaying(on) {
+			playing = on;
 			(on ? context.resume() : context.suspend()).catch(() => {});
 		},
 	};

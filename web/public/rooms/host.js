@@ -2,7 +2,7 @@
 // every guest to it.
 
 import { sanitizeName } from '../args.js';
-import { HOST_COMMANDS, matchCommands, matchFromLog, serverArgs } from './formats.js';
+import { HOST_COMMANDS, matchCommands, matchFromLog, parsePlayers, playerCommand, refusalFromLog, serverArgs } from './formats.js';
 import { meet } from './meeting.js';
 import { connectSocket, HOST_ADDRESS, playerAddress } from './packets.js';
 import { completeDescription, parseMessage, randomId, sendPacket } from './peer.js';
@@ -11,6 +11,7 @@ import { cleanEntry, createMeter } from './report.js';
 const MAX_GUESTS = 24; // a few more than can play, for tabs that were left open
 const MAX_ATTEMPTS = 8; // of one guest, at a time
 const ATTEMPT_MS = 30_000; // to get through
+const MAX_CONNECTING = 48; // of everybody together
 
 /**
  * @param {object} options
@@ -18,16 +19,22 @@ const ATTEMPT_MS = 30_000; // to get through
  * @param {{relays: string[], iceServers: object[]}} options.network
  * @param {{host: string, map: string, format: string}} options.settings
  * @param {(guests: {name: string}[]) => void} options.onGuests someone came or left
+ * @param {(players: {slot: number, address: string, team: string, muted: boolean, name: string, host: boolean}[]) => void} options.onPlayers who is in the game
+ * @param {(why: string) => void} options.onRefused the server didn't do what the host just asked
  * @param {(connected: number) => void} options.onRelays how many meeting points work
  * @param {(match: {map: string, format: string}) => void} options.onMatch the players voted for another map or format
  * @param {(message: string) => void} options.onFailed the server stopped
  * @param {(who: string, name: string, entry: object) => void} options.onNote an entry for the match report
  * @param {(line: string) => void} [options.onLog]
  */
-export async function openRoom({ code, network, settings, onGuests, onRelays, onMatch, onFailed, onNote, onLog = () => {} }) {
+export async function openRoom({ code, network, settings, onGuests, onPlayers, onRefused, onRelays, onMatch, onFailed, onNote, onLog = () => {} }) {
 	const worker = new Worker(new URL('server-worker.js', import.meta.url), { type: 'module' });
 	const session = randomId(); // guests of an earlier one must rejoin
 	const guests = new Map(); // by the id the guest made up
+	const removed = new Set(); // ids of guests the host sent away
+	let locked = false;
+	let connecting = 0;
+	let asked = 0; // when the host last wanted something from the server
 	let toOwnGame = null;
 	let current = settings;
 	const meter = createMeter(); // the host's own game
@@ -44,6 +51,12 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 			} else if (data.log !== undefined) {
 				onLog(data.log);
 				followVotes(matchFromLog(data.log));
+				const why = performance.now() - asked < 1500 && refusalFromLog(data.log);
+				if (why) {
+					onRefused(why);
+				}
+			} else if (data.players !== undefined) {
+				onPlayers(parsePlayers(data.players).map((player) => ({ ...player, host: player.address === playerAddress(0) })));
 			} else if (data.stats) {
 				const { load, worst, late } = data.stats;
 				onLog(`busy ${(100 * load).toFixed(1)}%, longest frame ${worst.toFixed(1)} ms, latest start ${late.toFixed(1)} ms`);
@@ -76,7 +89,13 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 		}
 	}
 
+	let telling = 0;
+	/** Several changes at once (or a guest who keeps changing their name) make one message. */
 	function tellGuests() {
+		telling ||= setTimeout(tellNow, 50);
+	}
+	function tellNow() {
+		telling = 0;
 		const names = [current.host, ...present().filter((guest) => guest.name).map((guest) => guest.name)];
 		const text = JSON.stringify({ info: { ...current, session, players: names } });
 		for (const { room } of present()) {
@@ -101,7 +120,9 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 	 */
 	async function answer(guest, attempt, sdp) {
 		const connection = new RTCPeerConnection({ iceServers: network.iceServers });
+		connecting++;
 		setTimeout(() => {
+			connecting--;
 			guest.attempts.delete(attempt);
 			if (guest.connection !== connection) {
 				connection.close();
@@ -159,11 +180,19 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 	}
 
 	async function onOffer({ id, attempt, sdp }) {
-		if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id) || typeof attempt !== 'string' || typeof sdp !== 'string') {
+		if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id) || typeof attempt !== 'string' || attempt.length > 32 || typeof sdp !== 'string') {
+			return;
+		}
+		if (removed.has(id)) {
+			await meeting.send({ removed: id, attempt });
 			return;
 		}
 		let guest = guests.get(id);
 		if (!guest) {
+			if (locked) {
+				await meeting.send({ locked: id, attempt });
+				return;
+			}
 			let address = playerAddress(guests.size + 1);
 			if (guests.size >= MAX_GUESTS) {
 				const gone = [...guests].find(([, { room }]) => room?.readyState !== 'open');
@@ -179,7 +208,7 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 			guests.set(id, guest);
 		}
 		if (!guest.attempts.has(attempt)) {
-			if (guest.attempts.size >= MAX_ATTEMPTS) {
+			if (guest.attempts.size >= MAX_ATTEMPTS || connecting >= MAX_CONNECTING) {
 				return;
 			}
 			guest.attempts.set(attempt, answer(guest, attempt, sdp));
@@ -239,9 +268,38 @@ export async function openRoom({ code, network, settings, onGuests, onRelays, on
 			}
 			tellGuests();
 		},
-		/** Pause, resume, swap sides or start over, without a vote. */
+		/** Pause, resume, swap sides and so on, without a vote. */
 		command(name) {
-			worker.postMessage({ command: HOST_COMMANDS[name] });
+			if (Object.hasOwn(HOST_COMMANDS, name)) {
+				asked = performance.now();
+				worker.postMessage({ command: HOST_COMMANDS[name] });
+			}
+		},
+		/** The host as referee: warn, mute or move a player, or send them away. */
+		referee(action, { slot, address }) {
+			const command = playerCommand(action, slot);
+			if (!command || (action === 'kick' && address === playerAddress(0))) {
+				return;
+			}
+			asked = performance.now();
+			worker.postMessage({ command });
+			const guest = action === 'kick' && byAddress(address);
+			if (guest) {
+				removed.add(guest.id);
+				guest.name = '';
+				if (guest.room?.readyState === 'open') {
+					guest.room.send(JSON.stringify({ removed: true }));
+				}
+				// once the game has said goodbye
+				setTimeout(() => {
+					guest.connection?.close();
+					tellGuests();
+				}, 500);
+			}
+		},
+		/** While locked, only players who were in the room before can come (back) in. */
+		setLocked(on) {
+			locked = on;
 		},
 		/** Close the room: nothing of it keeps running. */
 		close() {

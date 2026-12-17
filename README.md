@@ -1,8 +1,6 @@
-<p align="center">
-  <img src="web/public/assets/logo.svg" width="96" height="96" alt="">
-</p>
-
-<h1 align="center">etjs</h1>
+<h1 align="center">
+  <a href="https://patryk-hd.github.io/etjs/"><img src="docs/banner.jpg" width="820" alt="etjs: Enemy Territory in your browser, 1v1 to 6v6 with friends"></a>
+</h1>
 
 <p align="center">
   <b>Wolfenstein: Enemy Territory in your browser.</b><br>
@@ -17,6 +15,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ko-fi.com/patrykhd"><img alt="Buy me a coffee on Ko-fi" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-d0a54a?style=for-the-badge&logo=kofi&logoColor=white"></a>
+</p>
+
+<p align="center">
   <img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-d0a54a?style=flat-square">
   <img alt="ET: Legacy v2.86.2" src="https://img.shields.io/badge/ET%3A%20Legacy-v2.86.2-59633f?style=flat-square">
   <img alt="Status: early" src="https://img.shields.io/badge/status-early%20access-b3261e?style=flat-square">
@@ -27,7 +29,7 @@
 etjs runs the ET: Legacy engine in the browser, both the game and its server. A match runs in the browser of the player who creates the room, and friends connect straight to it.
 
 > [!IMPORTANT]
-> **Rooms are new and need testers.** So far they have been played on one computer, not yet across the internet or with full teams. Tell us how it goes in the [issues](https://github.com/patryk-hd/etjs/issues).
+> **Rooms are new and need testers.** So far they have been played at home, not yet across the internet or with full teams. Tell us how it goes in the [issues](https://github.com/patryk-hd/etjs/issues).
 
 ## Play
 
@@ -60,9 +62,9 @@ The full guide, with what to do when someone can't connect: **[Host a match with
 The rules are ET: Legacy's competition rules, based on ETPro's, with their controls:
 
 - **F3** ready, **F4** not ready. **F1** votes yes, **F2** no.
-- **Votes:** another map, restart the round, start the match over, swap sides, coin toss, time limit, give up the round, kick, mute, referee. More than half of the players must agree.
+- **Votes:** another map, restart the round, start the match over, swap sides, coin toss, time limit, give up the round, kick, mute. More than half of the players must agree.
 - **Pauses:** `/pause` and `/unpause`, a few times for each team.
-- **The host**, without a vote: next map and team size, pause, resume, swap sides, start over.
+- **The host is the referee**, without a vote: warn, mute, move or remove a player, lock the teams or the room, pause, force the start, restart, swap sides, next map and team size. Nobody can vote the host out.
 
 The common ones are behind the **Room** button above the game. [The full list](docs/HOSTING.md#match-controls)
 
@@ -140,6 +142,10 @@ Open http://127.0.0.1:8080/room/.
 ## Contributing
 
 Issues and pull requests are welcome. Engine changes are kept small and upstream-friendly, so they can go back to ET: Legacy. Gameplay changes and cheat tooling are out of scope.
+
+## Support
+
+etjs is free, with no ads and no tracking. If you enjoy it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/patrykhd). Testing with friends and reporting what went wrong helps just as much.
 
 ## License
 

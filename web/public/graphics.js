@@ -1,10 +1,13 @@
 // How many pixels to draw. A steady frame rate matters more in this game than
 // a sharper picture, and the browser scales the picture to the window.
 
+import { isTouch, stageSize } from './stage.js';
+
 const FULL_HD = 1920 * 1080;
 const QHD = 2560 * 1440;
 const UHD = 3840 * 2160;
 const HD = 1280 * 720;
+const PHONE = 1600 * 900;
 
 export const PICTURES = [
 	{ id: 'auto', name: 'Automatic' },
@@ -51,10 +54,11 @@ export function fitPixels(width, height, most) {
 
 /** The size the engine should draw at, in this window. */
 export function renderSize(picture = 'auto') {
-	const automatic = graphicsCard() === 'card' ? QHD : graphicsCard() === 'built-in' ? FULL_HD : HD;
+	const automatic = isTouch ? PHONE : graphicsCard() === 'card' ? QHD : graphicsCard() === 'built-in' ? FULL_HD : HD;
 	const most = { sharp: UHD, fast: HD }[picture] ?? automatic;
 	const ratio = devicePixelRatio || 1;
-	return fitPixels(Math.floor(innerWidth * ratio), Math.floor(innerHeight * ratio), most);
+	const [width, height] = stageSize();
+	return fitPixels(Math.floor(width * ratio), Math.floor(height * ratio), most);
 }
 
 /** Laptops have two graphics cards: ask for the fast one. The game covers the page, so no transparency either. */
