@@ -15,6 +15,10 @@
 </p>
 
 <p align="center">
+  <a href="https://ko-fi.com/patrykhd"><img alt="Buy me a coffee on Ko-fi" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-d0a54a?style=for-the-badge&logo=kofi&logoColor=white"></a>
+</p>
+
+<p align="center">
   <img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-d0a54a?style=flat-square">
   <img alt="ET: Legacy v2.86.2" src="https://img.shields.io/badge/ET%3A%20Legacy-v2.86.2-59633f?style=flat-square">
   <img alt="Status: early" src="https://img.shields.io/badge/status-early%20access-b3261e?style=flat-square">
@@ -138,6 +142,10 @@ Open http://127.0.0.1:8080/room/.
 ## Contributing
 
 Issues and pull requests are welcome. Engine changes are kept small and upstream-friendly, so they can go back to ET: Legacy. Gameplay changes and cheat tooling are out of scope.
+
+## Support
+
+etjs is free, with no ads and no tracking. If you enjoy it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/patrykhd). Testing with friends and reporting what went wrong helps just as much.
 
 ## License
 
