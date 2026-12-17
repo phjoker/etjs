@@ -12,6 +12,7 @@
 // from that etjs server, which must list this site in ETJS_ALLOWED_ORIGINS.
 // Without it, everything about public servers is left out: the play page and
 // what stands between <!-- servers --> and <!-- /servers --> on the home page.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -80,5 +81,41 @@ for (const page of pages) {
 	}
 	html = html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${policy}">`);
 	fs.writeFileSync(file, html);
+}
+
+// Browsers keep files for a while. Each address carries the version of what it
+// leads to, so after an update nobody runs a mix of old and new files. The
+// engine has a version of its own: it is large and changes less often.
+const published = fs.readdirSync(OUT, { recursive: true }).map((file) => file.split(path.sep).join('/'))
+	.filter((file) => fs.statSync(path.join(OUT, file)).isFile()).sort();
+const isEngine = (file) => file.startsWith('engine/');
+const versionOf = (files) => {
+	const hash = createHash('sha256');
+	for (const file of files) {
+		hash.update(`${file}\0`).update(fs.readFileSync(path.join(OUT, file)));
+	}
+	return hash.digest('hex').slice(0, 10);
+};
+const versions = { engine: versionOf(published.filter(isEngine)), site: versionOf(published.filter((file) => !isEngine(file))) };
+const versioned = (link) => `${link}?v=${/(^|\/)engine\//.test(link) ? versions.engine : versions.site}`;
+for (const file of published.filter((name) => !isEngine(name) && /\.(html|css|js|webmanifest)$/.test(name))) {
+	const before = fs.readFileSync(path.join(OUT, file), 'utf8');
+	let text = before;
+	if (file.endsWith('.html')) {
+		text = text.replace(/((?:src|href)=")((?!https?:)[^"#?]+\.\w+)"/g, (all, start, link) => `${start}${versioned(link)}"`);
+	} else if (file.endsWith('.css')) {
+		text = text.replace(/url\("((?!data:)[^"]+)"\)/g, (all, link) => `url("${versioned(link)}")`);
+	} else if (file.endsWith('.webmanifest')) {
+		text = text.replace(/("src": ")([^"]+)"/g, (all, start, link) => `${start}${versioned(link)}"`);
+	} else {
+		text = text.replace(/(from ')(\.[^']+\.js)'/g, (all, start, link) => `${start}${versioned(link)}'`)
+			.replace(/new URL\((['`])([^'`]*[^'`/.])\1, import\.meta\.url\)/g, (all, quote, link) => `new URL(${quote}${versioned(link)}${quote}, import.meta.url)`);
+		if (/from '\.[^'?]+'/.test(text)) {
+			throw new Error(`pages-site: ${file} imports a file without its version`);
+		}
+	}
+	if (text !== before) {
+		fs.writeFileSync(path.join(OUT, file), text);
+	}
 }
 console.log(`Pages site written to ${OUT}${relay ? `, with public servers through ${relay.origin}` : ''}`);
