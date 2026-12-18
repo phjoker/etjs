@@ -1,14 +1,23 @@
-// Battlefield ambience for the website, synthesized with Web Audio (no
-// recordings: wind, distant artillery, far-off gunfire and button clicks).
+// The website's sound. With the game installed in this browser: the theme of its
+// main menu, read from the player's own copy (it is id Software's, so the site
+// itself can't have it). Without: a piece of our own. Behind both, a far-off
+// battlefield. Everything but the theme is synthesized.
 // Off until the visitor switches it on; the choice is remembered.
+
+import { storedPack } from '../game-files.js';
+import { readFromPack } from '../pack.js';
+import { isTouch } from '../stage.js';
 
 const STORAGE_KEY = 'etjs.siteSound';
 const LEVEL = 0.35;
 
 let ctx = null;
 let master = null;
+let field = null; // wind, shells and gunfire: quiet behind the music
 let noise = null;
 let timers = [];
+let audible = false;
+let sleep = 0;
 
 function noiseBuffer(context) {
 	const length = context.sampleRate * 2;
@@ -31,7 +40,7 @@ function noiseSource() {
 function panner(value) {
 	const pan = ctx.createStereoPanner();
 	pan.pan.value = value;
-	pan.connect(master);
+	pan.connect(field);
 	return pan;
 }
 
@@ -54,7 +63,7 @@ function startWind() {
 	const swellDepth = ctx.createGain();
 	swellDepth.gain.value = 0.08;
 	swell.connect(swellDepth).connect(gain.gain);
-	source.connect(band).connect(gain).connect(master);
+	source.connect(band).connect(gain).connect(field);
 	source.start();
 	lfo.start();
 	swell.start();
@@ -116,6 +125,87 @@ function gunfire() {
 	}
 }
 
+/** The theme of the game's main menu, from this browser's copy of the game. */
+async function playTheme(context) {
+	const pack = await storedPack('etmain/pak0.pk3');
+	const file = pack && await readFromPack(pack, 'sound/music/menu_server.wav');
+	if (!file) {
+		return false;
+	}
+	const source = context.createBufferSource();
+	source.buffer = await context.decodeAudioData(file);
+	source.loop = true;
+	const gain = context.createGain();
+	gain.gain.value = 1.5;
+	source.connect(gain).connect(master);
+	source.start();
+	return true;
+}
+
+// our own piece: slow low strings in D minor, a kettledrum and a distant horn
+const BAR = 7;
+const PIECE = [
+	{ chord: [73.42, 110, 146.83, 174.61], horn: [293.66, 349.23] },
+	{ chord: [58.27, 116.54, 146.83, 174.61], horn: [329.63, 293.66] },
+	{ chord: [49, 98, 146.83, 233.08], horn: [] },
+	{ chord: [55, 110, 138.59, 164.81], horn: [277.18, 220] },
+];
+let bar = 0;
+
+function voice(frequency, type, at, length, level, cutoff) {
+	const filter = ctx.createBiquadFilter();
+	filter.type = 'lowpass';
+	filter.frequency.value = cutoff;
+	const gain = ctx.createGain();
+	gain.gain.setValueAtTime(0, at);
+	gain.gain.linearRampToValueAtTime(level, at + length * 0.35);
+	gain.gain.linearRampToValueAtTime(0, at + length);
+	filter.connect(gain).connect(master);
+	for (const detune of [-7, 6]) {
+		const tone = ctx.createOscillator();
+		tone.type = type;
+		tone.frequency.value = frequency;
+		tone.detune.value = detune;
+		tone.connect(filter);
+		tone.start(at);
+		tone.stop(at + length);
+	}
+}
+
+function kettledrum(at, level) {
+	const tone = ctx.createOscillator();
+	tone.frequency.setValueAtTime(84, at);
+	tone.frequency.exponentialRampToValueAtTime(73.42, at + 0.15);
+	const gain = ctx.createGain();
+	gain.gain.setValueAtTime(level, at);
+	gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.8);
+	tone.connect(gain).connect(master);
+	tone.start(at);
+	tone.stop(at + 1.9);
+}
+
+function playPiece() {
+	if (ctx?.state === 'running') {
+		const t = ctx.currentTime + 0.1;
+		const { chord, horn } = PIECE[bar++ % PIECE.length];
+		chord.forEach((frequency) => voice(frequency, 'sawtooth', t, BAR + 2.5, 0.075, 420));
+		horn.forEach((frequency, i) => voice(frequency, 'triangle', t + 1 + i * 2.6, 3.4, 0.05, 900));
+		[0, 0.22, 3.5].forEach((beat, i) => kettledrum(t + beat, [0.5, 0.22, 0.34][i]));
+	}
+	timers.push(setTimeout(playPiece, BAR * 1000));
+}
+
+async function startMusic() {
+	const context = ctx;
+	const theme = await playTheme(context).catch((error) => {
+		console.debug('no menu theme:', error?.message ?? error);
+		return false;
+	});
+	if (!theme && ctx === context) {
+		playPiece();
+	}
+}
+
 /** Button click: a dry metallic tick, like a radio switch. */
 function click() {
 	if (!ctx || ctx.state !== 'running') {
@@ -159,20 +249,62 @@ function start() {
 		master = ctx.createGain();
 		master.gain.value = 0;
 		master.connect(ctx.destination);
+		field = ctx.createGain();
+		field.gain.value = 0.4;
+		field.connect(master);
 		startWind();
 		schedule(artillery, 5, 14);
 		schedule(gunfire, 7, 20);
+		startMusic();
 	}
+	audible = true;
+	clearTimeout(sleep);
 	ctx.resume();
 	master.gain.setTargetAtTime(LEVEL, ctx.currentTime, 0.6);
 	return true;
 }
 
 function stop() {
+	audible = false;
 	if (ctx) {
 		master.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
-		setTimeout(() => ctx?.suspend(), 900);
+		clearTimeout(sleep);
+		sleep = setTimeout(() => ctx?.suspend(), 900);
 	}
+}
+
+// no sound from a tab nobody looks at
+document.addEventListener('visibilitychange', () => {
+	if (ctx && audible) {
+		document.hidden ? ctx.suspend() : ctx.resume();
+	}
+});
+
+/** Where the player waits for a match: the same sound, if they switched it on. */
+export function lobbySound(isMuted) {
+	const begin = () => {
+		if (!isMuted()) {
+			start();
+		}
+	};
+	if (!isTouch && localStorage.getItem(STORAGE_KEY) === '1') { // phones need the memory for the game
+		addEventListener('pointerdown', begin, { once: true, capture: true });
+		addEventListener('keydown', begin, { once: true, capture: true });
+	}
+	return {
+		mute: (on) => ctx && (on ? stop() : start()),
+		/** The match begins: nothing of this may run next to the game. */
+		end() {
+			removeEventListener('pointerdown', begin, { capture: true });
+			removeEventListener('keydown', begin, { capture: true });
+			audible = false;
+			clearTimeout(sleep);
+			timers.forEach(clearTimeout);
+			timers = [];
+			ctx?.close();
+			ctx = null;
+		},
+	};
 }
 
 /** Wire a toggle button (aria-pressed) and click sounds on .btn elements. */
@@ -205,18 +337,8 @@ export function setupAmbience(button) {
 		addEventListener('pointerdown', resume, { once: true, capture: true });
 		addEventListener('keydown', resume, { once: true, capture: true });
 	}
-	document.addEventListener('visibilitychange', () => {
-		if (!ctx || !on) {
-			return;
-		}
-		if (document.hidden) {
-			ctx.suspend();
-		} else {
-			ctx.resume();
-		}
-	});
 	document.addEventListener('click', (event) => {
-		if (on && event.target.closest?.('.btn, .board button, .board a')) {
+		if (on && event.target.closest?.('.btn, .picker button')) {
 			click();
 		}
 	});

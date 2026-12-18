@@ -35,14 +35,17 @@ under terms that permit their use.
 web/public/assets/ET-EULA.txt is id Software's license for that data, as shipped
 with the game, shown to players before their browser downloads it.
 
-Fonts (web/public/assets/fonts/, unmodified, from github.com/google/fonts)
+Font (web/public/assets/fonts/, unmodified)
 
-- Black Ops One: Copyright 2022 The Black-Ops Project Authors.
-  SIL Open Font License 1.1 (BlackOpsOne-OFL.txt).
-- Stardos Stencil: Copyright (c) 2011 vernon adams. SIL Open Font License 1.1,
-  Reserved Font Names "Stardos" and "Stardos Stencil" (StardosStencil-OFL.txt).
-- Special Elite: Copyright (c) 2010 Brian J. Bonislawsky DBA Astigmatic
-  (AOETI). Apache License 2.0 (SpecialElite-LICENSE.txt).
+- Barlow Condensed Bold: Copyright 2017 The Barlow Project Authors
+  (https://github.com/jpt/barlow). SIL Open Font License 1.1
+  (BarlowCondensed-OFL.txt).
+
+Pictures (web/public/assets/, docs/banner.jpg)
+
+The emblem, the icons and the class symbols were drawn for etjs. front.webp,
+map.webp and squad.webp are AI-generated illustrations. None of them comes from
+the game.
 
 Third-party software
 

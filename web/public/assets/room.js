@@ -15,7 +15,8 @@ import { codeFromHash, newCode } from '../rooms/secret.js';
 import { siteUrl } from '../site.js';
 import { enterFullscreen, isTouch, keepScreenOn, showHorizontally } from '../stage.js';
 import { startTouch } from '../touch.js';
-import { copyInvite, isMuted, keepAspect, log, showError, showLicense } from './game-ui.js';
+import { copyInvite, isMuted, keepAspect, log, onMute, showError, showLicense } from './game-ui.js';
+import { lobbySound } from './ambience.js';
 
 const $ = (id) => document.getElementById(id);
 const network = config.rooms;
@@ -582,6 +583,9 @@ async function checkGameFiles() {
 	}
 }
 
+const lobby = lobbySound(isMuted);
+onMute(lobby.mute);
+
 $('enlist').addEventListener('submit', async (event) => {
 	event.preventDefault();
 	// the license was on the page when the button was clicked
@@ -630,6 +634,7 @@ $('enlist').addEventListener('submit', async (event) => {
 			...options,
 		});
 		playing = true;
+		lobby.end();
 		if ($('share').checked) {
 			startNotes(window.etl, name).catch((error) => console.warn('no match report:', error));
 		}

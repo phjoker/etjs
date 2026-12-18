@@ -5,13 +5,14 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deploy · etjs</title>
-<meta name="theme-color" content="#0c0e0b">
+<meta name="theme-color" content="#141310">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <!-- start the server list request while the scripts load -->
 <link rel="preload" href="../api/servers" as="fetch" crossorigin>
+<link rel="preload" href="../assets/fonts/BarlowCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/play.css">
 </head>
@@ -24,7 +25,7 @@
 </div>
 
 <div class="refused" id="refused" role="dialog" aria-labelledby="refused-title" hidden>
-	<div class="paper refused__card">
+	<div class="panel refused__card">
 		<h2 id="refused-title">This server doesn’t work in the browser</h2>
 		<p>It runs its own version of the game code. We’ve taken it off your list.</p>
 		<div id="refused-next" hidden>
@@ -44,9 +45,9 @@
 		<span><b>ETJS</b><small>Back to HQ</small></span>
 	</a>
 
-	<form class="paper enlist" id="enlist">
+	<form class="panel enlist" id="enlist">
 		<span class="stamp">Enlistment</span>
-		<p class="overline overline--stamp">Form ET-84 · Report for duty</p>
+		<p class="overline">Form ET-84 · Report for duty</p>
 		<h1>Deploy to the front</h1>
 		<p class="sub">Pick a name and a server.</p>
 

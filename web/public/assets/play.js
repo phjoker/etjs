@@ -48,7 +48,7 @@ function addPick(list, server) {
 	const text = document.createElement('span');
 	const name = document.createElement('span');
 	name.className = 'name';
-	renderColored(name, server.name, 'paper');
+	renderColored(name, server.name, 'dark');
 	const meta = document.createElement('span');
 	meta.className = 'meta';
 	meta.textContent = `${server.map} · ${server.addr}`;
@@ -206,7 +206,7 @@ async function offerAnotherServer(refused) {
 	if (!next) {
 		return;
 	}
-	renderColored($('refused-name'), next.name, 'paper');
+	renderColored($('refused-name'), next.name, 'dark');
 	$('refused-meta').textContent = `${next.map} · ${next.humans} playing${next.bots ? `, ${next.bots} bots` : ''}`;
 	$('refused-join').onclick = () => {
 		// a fresh page: the game files are stored, so this goes straight in

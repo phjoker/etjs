@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>etjs · Enemy Territory in your browser</title>
 <meta name="description" content="Play Wolfenstein: Enemy Territory with friends in your browser, 1v1 to 6v6. Create a room, send the link, play. Free, no account, no install.">
-<meta name="theme-color" content="#0c0e0b">
+<meta name="theme-color" content="#141310">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -16,243 +16,166 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://patryk-hd.github.io/etjs/assets/social.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/BarlowCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="assets/front.webp" as="image">
 <link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/home.css">
 </head>
 <body>
 
-<header class="site-header">
-	<div class="wrap">
-		<a class="brand" href="./">
-			<img src="favicon.svg" alt="" width="44" height="44">
-			<span><b>ETJS</b><small>Enemy Territory · browser front</small></span>
-		</a>
-		<nav class="site-nav" aria-label="Main">
-			<a href="#briefing">How it works</a>
-			<a href="#hosting">Hosting</a>
-			<a href="#controls">Controls</a>
-			<a href="#fair-play">Fair play</a>
-			<a href="https://ko-fi.com/patrykhd" target="_blank" rel="noopener noreferrer">Support</a>
-		</nav>
-		<div class="site-actions">
-			<button type="button" class="sound-chip" id="site-sound" aria-pressed="false">
-				<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-				<span data-label>Sound off</span>
-			</button>
-			<a class="btn btn--small" href="room/">Create room</a>
-		</div>
+<header class="hero" id="top">
+	<nav class="nav" aria-label="Main">
+		<a class="brand" href="#top"><img src="favicon.svg" alt="" width="37" height="37">ETJS</a>
+		<a href="#briefing">How to play</a>
+		<a href="#classes">Classes</a>
+		<a href="#maps">Maps</a>
+		<a class="nav__more" href="#hosting">Hosting</a>
+		<a class="nav__more" href="#fair-play">Fair play</a>
+		<a class="nav__more" href="https://github.com/patryk-hd/etjs">GitHub <i class="out" aria-hidden="true"></i></a>
+		<button type="button" class="sound-chip" id="site-sound" aria-pressed="false">
+			<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+			<span data-label>Sound off</span>
+		</button>
+	</nav>
+	<div class="intro">
+		<img class="emblem" src="assets/logo.svg" alt="" width="700" height="320">
+		<h1>Enemy Territory <span>in your browser</span></h1>
+		<a class="btn order" href="room/">Create a room</a>
+		<a class="btn btn--ghost order" href="#classes">Class briefing</a>
+		<a class="btn btn--ghost order" href="https://github.com/patryk-hd/etjs">GitHub <i class="out" aria-hidden="true"></i></a>
 	</div>
 </header>
 
+<div class="strip"><b>Early access</b><span>1v1 to 6v6 with friends</span><span>ET: Legacy &nbsp;/&nbsp; WebAssembly</span></div>
+
 <main>
-	<section class="hero">
-		<div class="hero__sky" aria-hidden="true">
-			<div class="searchlight searchlight--a"></div>
-			<div class="searchlight searchlight--b"></div>
-			<div class="flare flare--a"></div>
-			<div class="flare flare--b"></div>
-			<svg class="plane" viewBox="0 0 120 40"><path d="M2 20c10-3 30-4 48-4l16-14h8l-6 14h30l8-7h6l-4 11 4 11h-6l-8-7H68l6 14h-8L50 24c-18 0-38-1-48-4z"/></svg>
-			<svg class="skyline" viewBox="0 0 1440 240" preserveAspectRatio="xMidYMax slice">
-				<path class="far" d="M0 240V150h40v-20l30-20 30 20v20h30v-30h20v-20h10v20h25v40h25v-20h30l15-15 15 15v30h30V90h6l4-50 4 50h6v30h20v30h40v-15l15-7 15 10v37h30l5-15 7 8 8-18 8 15 7-7 5 17h40v-30l40-25 40 25v20h40v-55h10v-10h50v10h10v55h30v-75h4v-28l24-14 24 14v28h4v75h38v-35l30-22 30 22v20h30v-30h30v20h40v-45h30v-10h10v10h20v50h40v-20l30-23 30 23v35h40v-45h15l5-10 5 10h15v35h50v-20l30-15 30 15v25h50v-20h40v95z"/>
-				<rect class="window" x="262" y="152" width="5" height="7"/>
-				<rect class="window" x="666" y="128" width="6" height="8"/>
-				<rect class="window" x="1015" y="120" width="5" height="7"/>
-				<path class="near" d="M0 240v-34c120-18 260-26 420-14 140 10 240 22 380 12 190-14 330-28 640-8v44z"/>
-				<path class="wire" d="M560 206v-26M610 204v-28M660 202v-27M710 201v-28M760 202v-26M560 186l50 -4 50 2 50 -3 50 3M560 196l50 2 50-3 50 2 50-2M575 183l-6 6m18-8-5 6m24-2-6 6m22-4-6 6m22-6-6 6m24-2-6 6m22-5-6 6m22-4-6 6"/>
-			</svg>
+	<section class="section split" id="briefing">
+		<div>
+			<p class="overline">01 &nbsp;/&nbsp; Field orders</p>
+			<h2>How to play</h2>
+			<ol class="steps">
+				<li><h3>Create a room</h3>Choose 1v1 to 6v6 and one of the six original maps. The match runs in your own browser tab, so there is nothing to install or rent.</li>
+				<li><h3>Send the link</h3>Your friends open it, pick a name and connect straight to you. On the first visit you accept the game's license, and the browser downloads its files once (about 230&nbsp;MB).</li>
+				<li><h3>Deploy</h3>Press L to choose your team and class, then F3 when you are ready. Both teams attack once, and the faster attack wins.</li>
+			</ol>
+			<a class="btn order" href="room/">Create a room</a>
 		</div>
+		<figure class="map"><img src="assets/map.webp" alt="Illustrated campaign route across North Africa" width="1100" height="825" loading="lazy"><figcaption>North Africa &nbsp;/&nbsp; Campaign map</figcaption></figure>
+	</section>
 
-		<div class="wrap hero__grid">
-			<div>
-				<p class="overline">ET: Legacy 2.86 · WebAssembly · no install</p>
-				<h1>Enemy Territory <span>one click away</span></h1>
-				<p class="lede">Create a room, send the link to your friends and play. The objective-based WWII shooter runs right in your browsers: 1v1 to 6v6, Stopwatch, on rules based on ETPro's. Free, with no account, no install and no server to rent.</p>
-				<div class="hero__cta">
-					<a class="btn" href="room/">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 4l12 8-12 8z"/></svg>
-						Create a room
-					</a>
-				</div>
-				<p class="hero__meta">
-					<span>1v1 to 6v6 with friends</span>
-					<span>Free &amp; open source</span>
-					<span>Desktop browsers</span>
-				</p>
+	<section class="section classes" id="classes">
+		<div class="brief">
+			<p class="overline">02 &nbsp;/&nbsp; Class briefing</p>
+			<h2>Pick your class</h2>
+			<p>Escort the tank, breach the defences and get the gold out. Every class has a job to do.</p>
+		</div>
+		<img class="squad" src="assets/squad.webp" alt="" width="1580" height="790" loading="lazy">
+		<div class="picker">
+			<div class="picker__classes" role="group" aria-label="Choose a class">
+				<button type="button" aria-pressed="false" data-title="Clear the route" data-text="Use heavy weapons to cover your squad as they cross open ground."><img src="assets/classes/soldier.svg" alt="" width="44" height="44">Soldier</button>
+				<button type="button" aria-pressed="true" data-title="Keep the push alive" data-text="Revive fallen teammates with your syringe and drop health packs near the objective."><img src="assets/classes/medic.svg" alt="" width="44" height="44">Medic</button>
+				<button type="button" aria-pressed="false" data-title="Breach the defences" data-text="Repair the tank, build bridges and plant dynamite at enemy objectives."><img src="assets/classes/engineer.svg" alt="" width="44" height="44">Engineer</button>
+				<button type="button" aria-pressed="false" data-title="Keep the squad supplied" data-text="Drop ammunition and mark enemy positions for air strikes and artillery."><img src="assets/classes/field.svg" alt="" width="44" height="44">Field Ops</button>
+				<button type="button" aria-pressed="false" data-title="Get behind the lines" data-text="Scout enemy positions, steal a uniform and use satchel charges to destroy equipment."><img src="assets/classes/covert.svg" alt="" width="44" height="44">Covert Ops</button>
 			</div>
-
-			<div class="hero__side">
-			<img class="hero__emblem" src="assets/logo.svg" alt="" width="168" height="168">
-			<article class="paper dossier" aria-label="Operation briefing">
-				<div class="dossier__head"><span>Field order Nº 84</span><span>Eyes only</span></div>
-				<h3>Operation Browser Front</h3>
-				<p><b>Objective:</b> put every old soldier back in the field, and recruit new ones, with nothing to install.</p>
-				<p><b>Situation:</b> the old squad is scattered, and the way back in has been a <span class="redacted">dusty installer</span> and a patch hunt. Not anymore.</p>
-				<span class="stamp">Open to all</span>
-			</article>
-			</div>
+			<article aria-live="polite"><h3>Keep the push alive</h3><p>Revive fallen teammates with your syringe and drop health packs near the objective.</p></article>
 		</div>
 	</section>
 
-	<div class="ticker" aria-hidden="true">
-		<div class="ticker__track">
-			<span>Allies vs Axis</span><span>One on one to six on six</span><span>Escort the tank</span><span>Steal the gold</span><span>Build the bridge</span><span>Plant the dynamite</span><span>Medic!</span><span>Need ammo!</span>
-			<span>Allies vs Axis</span><span>One on one to six on six</span><span>Escort the tank</span><span>Steal the gold</span><span>Build the bridge</span><span>Plant the dynamite</span><span>Medic!</span><span>Need ammo!</span>
-		</div>
-	</div>
-
-
-	<section class="section" id="briefing">
-		<div class="wrap">
-			<div class="section__head">
-				<p class="overline">Briefing</p>
-				<h2>From link to combat</h2>
+	<section class="section" id="maps">
+		<p class="overline">03 &nbsp;/&nbsp; Battlefields</p>
+		<h2>Six original maps</h2>
+		<p>Select a map to see the mission. In Stopwatch, both teams get to attack.</p>
+		<div class="picker">
+			<div class="row row--head" aria-hidden="true"><span>Map</span><span>Attackers</span><span>Target</span></div>
+			<div role="group" aria-label="Choose a map">
+				<button type="button" class="row" aria-pressed="true" data-title="Gold Rush / Allied objective" data-text="Steal the tank, break into the bank and escape with the gold."><span>Gold Rush</span><span>Allies</span><span>The gold</span></button>
+				<button type="button" class="row" aria-pressed="false" data-title="Siwa Oasis / Allied objective" data-text="Breach the old city and destroy both anti-tank guns."><span>Siwa Oasis</span><span>Allies</span><span>Anti-tank guns</span></button>
+				<button type="button" class="row" aria-pressed="false" data-title="Seawall Battery / Allied objective" data-text="Fight up the beach and destroy the gun controls."><span>Seawall Battery</span><span>Allies</span><span>Gun controls</span></button>
+				<button type="button" class="row" aria-pressed="false" data-title="Würzburg Radar / Allied objective" data-text="Break into the compound, steal both radar parts and get them to the truck."><span>Würzburg Radar</span><span>Allies</span><span>Radar parts</span></button>
+				<button type="button" class="row" aria-pressed="false" data-title="Fuel Dump / Allied objective" data-text="Escort the tank through the defences and blow up the fuel depot."><span>Fuel Dump</span><span>Allies</span><span>Fuel depot</span></button>
+				<button type="button" class="row" aria-pressed="false" data-title="Rail Gun / Axis objective" data-text="Bring the shells to the rail gun, load it and fire. The Allies have to stop it."><span>Rail Gun</span><span>Axis</span><span>The gun</span></button>
 			</div>
-			<div class="steps">
-				<div class="step">
-					<h3>Create</h3>
-					<p>Choose 1v1 to 6v6 and one of the six original maps. The match runs in your own browser tab, so there is nothing to rent or set up.</p>
-				</div>
-				<div class="step">
-					<h3>Invite</h3>
-					<p>Send the link. Your friends open it, pick a name and connect straight to you. The first visit downloads the game files once (about 230&nbsp;MB).</p>
-				</div>
-				<div class="step">
-					<h3>Fight</h3>
-					<p>Press L to pick a team and class, and F3 when you are ready. Stopwatch: both teams attack once, and the faster attack wins. Then choose the next map.</p>
-				</div>
-			</div>
+			<article aria-live="polite"><h3>Gold Rush / Allied objective</h3><p>Steal the tank, break into the bank and escape with the gold.</p></article>
 		</div>
 	</section>
 
-	<section class="section section--olive" id="hosting">
-		<div class="wrap">
-			<div class="section__head">
-				<p class="overline">Less lag, better fights</p>
-				<h2>Who should host?</h2>
-				<p class="lede">The match runs in the browser of the player who creates the room, and everyone else connects to them. So pick the host with care: their line and their place decide how smooth it is for all of you.</p>
-			</div>
-			<div class="modes">
-				<div class="paper mode">
-					<span class="tag tag--ok">The host</span>
-					<h3>Pick the player with</h3>
-					<ol>
-						<li><b>The best line:</b> a network cable, not Wi-Fi, and 5&nbsp;Mbit/s of upload or more.</li>
-						<li><b>The most central place:</b> players in London, Berlin and Warsaw? Berlin hosts.</li>
-						<li><b>A fast computer</b> with Chrome or Edge.</li>
-					</ol>
-				</div>
-				<div class="paper mode">
-					<span class="tag tag--ok">While hosting</span>
-					<h3>Keep it steady</h3>
-					<ul>
-						<li>Keep the tab open: the room closes with it.</li>
-						<li>Plug in the laptop, and stop it from going to sleep.</li>
-						<li>No VPN, downloads, uploads or streams at home.</li>
-						<li>Hosts have no delay of their own. For a fair match, let someone who only watches host, or take turns.</li>
-					</ul>
-				</div>
-				<div class="paper mode">
-					<span class="tag tag--ok">Everyone</span>
-					<h3>Get the least lag</h3>
-					<ul>
-						<li>Network cable, or 5&nbsp;GHz Wi-Fi close to the router.</li>
-						<li>Close other tabs, downloads and VPNs.</li>
-						<li>Play in full screen (Alt+Enter), on the fastest screen you have.</li>
-						<li>The room shows how far the host is. Under 50&nbsp;ms is great, over 140 is too slow.</li>
-						<li>Older computer? Set “Picture” to Fastest.</li>
-					</ul>
-				</div>
-			</div>
+	<section class="section split split--top" id="hosting">
+		<div>
+			<p class="overline">04 &nbsp;/&nbsp; Hosting</p>
+			<h2>Who should host?</h2>
+			<p>Everyone connects to the player who creates the room, so the host decides how smooth the match is for all of you. Pick the player with:</p>
+			<ol class="steps">
+				<li><h3>The best line</h3>A network cable, not Wi-Fi, and 5&nbsp;Mbit/s of upload or more.</li>
+				<li><h3>The most central place</h3>Players in London, Berlin and Warsaw? Berlin hosts.</li>
+				<li><h3>A fast computer</h3>Plugged in, with Chrome or Edge.</li>
+			</ol>
+		</div>
+		<div class="questions">
+			<details open><summary>What should the host look out for?</summary><ul>
+				<li>Keep the tab open: the room closes with it.</li>
+				<li>Plug in the laptop, and stop it from going to sleep.</li>
+				<li>No VPN, downloads, uploads or streams at home.</li>
+			</ul></details>
+			<details><summary>How does everyone get the least lag?</summary><ul>
+				<li>Use a network cable, or 5&nbsp;GHz Wi-Fi close to the router.</li>
+				<li>Close other tabs, downloads and VPNs.</li>
+				<li>Play in full screen (Alt+Enter), on the fastest screen you have.</li>
+				<li>The room shows how far the host is. Under 50&nbsp;ms is great, over 140 is too slow.</li>
+				<li>Older computer? Set “Picture” to Fastest.</li>
+			</ul></details>
+			<details><summary>Does the host have an advantage?</summary><p>Yes: hosts have no delay of their own. For a fair match, let someone who only watches host, or take turns.</p></details>
 		</div>
 	</section>
 
-	<section class="section" id="controls">
-		<div class="wrap split">
-			<div class="section__head">
-				<p class="overline">Match controls</p>
-				<h2>Run it like a clan war</h2>
-				<p class="lede">Ready-up, votes, pauses and swaps come from ET: Legacy's competition rules. The Room button above the game has them too, so nobody needs to learn commands.</p>
-			</div>
-			<ul class="checklist">
-				<li><span><b>Ready: F3</b><span>The countdown starts when every player is ready. F4 takes it back.</span></span></li>
-				<li><span><b>Vote: F1 yes, F2 no</b><span>Call a vote for another map, a restart of the round or the whole match, swapped sides, a coin toss, the time limit, a kick or giving up the round. More than half of the players must agree.</span></span></li>
-				<li><span><b>The host is the referee</b><span>From the Room panel, without a vote: warn, mute, move or remove a player, lock the teams or the room, pause, force the start, restart, swap sides, next map. Nobody can vote the host out.</span></span></li>
-				<li><span><b>Need a break?</b><span>Each team can pause the match a few times with /pause in the console, and /unpause to go on.</span></span></li>
-			</ul>
+	<section class="section split split--top" id="controls">
+		<div>
+			<p class="overline">05 &nbsp;/&nbsp; Match controls</p>
+			<h2>Run it like a clan war</h2>
+			<p>Ready-up, votes, pauses and swaps come from ET: Legacy's competition rules. The Room button above the game has them too, so nobody needs to learn commands.</p>
 		</div>
+		<dl class="keys">
+			<div><dt>F3</dt><dd>Ready. The countdown starts when every player is. F4 takes it back.</dd></div>
+			<div><dt>F1 / F2</dt><dd>Vote yes or no: another map, a restart, swapped sides, a coin toss, the time limit, a kick or giving up the round. More than half of the players must agree.</dd></div>
+			<div><dt>/pause</dt><dd>A break, a few times for each team. /unpause goes on.</dd></div>
+			<div><dt>Referee</dt><dd>The host needs no vote: warn, mute, move or remove a player, lock the teams or the room, pause, force the start, restart, swap sides, next map. Nobody can vote the host out.</dd></div>
+		</dl>
 	</section>
 
-	<section class="section section--olive" aria-labelledby="roles-title">
-		<div class="wrap">
-			<div class="section__head">
-				<p class="overline">Five classes, one objective</p>
-				<h2 id="roles-title">Every role matters</h2>
-			</div>
-			<div class="roles">
-				<div class="role">
-					<svg viewBox="0 0 48 48"><path d="M6 30h26l4-4h6v6h-4l-3 3H6z"/><path d="M14 30v-5h10v5M32 26l-3-8"/><circle cx="12" cy="38" r="2"/></svg>
-					<h3>Soldier</h3>
-					<p>Heavy weapons. Holds the line, breaks the line.</p>
-				</div>
-				<div class="role">
-					<svg viewBox="0 0 48 48"><path d="M19 6h10v13h13v10H29v13H19V29H6V19h13z"/></svg>
-					<h3>Medic</h3>
-					<p>Heals, revives and keeps the push alive.</p>
-				</div>
-				<div class="role">
-					<svg viewBox="0 0 48 48"><path d="M30 6a9 9 0 0 0-8 12L7 33a4 4 0 0 0 6 6l15-15a9 9 0 0 0 12-8l-6 3-5-2-2-5z"/></svg>
-					<h3>Engineer</h3>
-					<p>Builds, repairs, plants and defuses the objective.</p>
-				</div>
-				<div class="role">
-					<svg viewBox="0 0 48 48"><circle cx="15" cy="27" r="9"/><circle cx="33" cy="27" r="9"/><path d="M15 18l3-8h12l3 8M24 25v4"/></svg>
-					<h3>Field Ops</h3>
-					<p>Ammo, air strikes and artillery on call.</p>
-				</div>
-				<div class="role">
-					<svg viewBox="0 0 48 48"><path d="M8 14c6 3 26 3 32 0 0 14-6 26-16 26S8 28 8 14z"/><path d="M15 22l6 2M33 22l-6 2M19 32c3 2 7 2 10 0"/></svg>
-					<h3>Covert Ops</h3>
-					<p>Disguises, satchels and recon behind the lines.</p>
-				</div>
-			</div>
+	<section class="section split split--top" id="fair-play">
+		<div>
+			<p class="overline">06 &nbsp;/&nbsp; Fair play</p>
+			<h2>Same rules for everyone</h2>
+			<p>etjs only runs game code built from ET: Legacy's source. Downloaded files supply maps, models and sounds; code inside them never runs in your browser.</p>
+			<p>ET: Legacy's competition settings check every player's files and graphics settings, the same way on every side.</p>
+			<a class="more" href="https://github.com/patryk-hd/etjs">Inspect the source <i class="out" aria-hidden="true"></i></a>
 		</div>
-	</section>
-
-	<section class="section" id="fair-play">
-		<div class="wrap split">
-			<div class="section__head">
-				<p class="overline">Fair play</p>
-				<h2>No cheats in the field</h2>
-				<p class="lede">This is about nostalgia and good games, not about who brought the best aimbot. The browser client is built to keep it that way.</p>
-			</div>
-			<ul class="checklist">
-				<li><span><b>Known code only</b><span>The client runs only game code built from ET: Legacy's source. Code inside downloaded files is never run in your browser.</span></span></li>
-				<li><span><b>People you know</b><span>A room opens only with its link. The host's browser runs the match, so play with people you trust.</span></span></li>
-				<li><span><b>Competition rules</b><span>ET: Legacy's competition settings check every player's files and graphics settings, the same way on every side.</span></span></li>
-				<li><span><b>Open source</b><span>Everything is GPL. Anyone can check what the client does.</span></span></li>
-			</ul>
-		</div>
-	</section>
-
-	<section class="callout">
-		<div class="wrap">
-			<p class="overline">The front needs you</p>
-			<h2>Report for duty</h2>
-			<p class="lede">All you need is one friend and a link.</p>
-			<a class="btn" href="room/">Create a room</a>
-			<p class="support">etjs is free, with no ads and no tracking. If you enjoy it, you can buy its developer a coffee.</p>
-			<a class="btn btn--small btn--ghost" href="https://ko-fi.com/patrykhd" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M17 10.5h1.5a3 3 0 0 1 0 6H17M8 3v3M12.5 3v3"/></svg>Buy me a coffee</a>
+		<div class="questions">
+			<details open><summary>Where do the game files come from?</summary><p>From ET: Legacy's mirror: the unmodified files of the free 2003 release. Your browser downloads them once you accept id Software's license, checks them and keeps them.</p></details>
+			<details><summary>Who can join my room?</summary><p>Only people with its link. The host's browser runs the match, so play with people you trust.</p></details>
+			<details><summary>Can I use my phone?</summary><p>You can try: there are touch controls, but they are experimental. Play real matches on a computer with a keyboard and mouse.</p></details>
+			<details><summary>What stays in my browser?</summary><p>Your name, your settings, the game files and your match reports. Clearing the site's data removes them. Notes about lag also go to the host of your room, unless you switch them off.</p></details>
 		</div>
 	</section>
 </main>
 
-<footer class="site-footer">
-	<div class="wrap">
-		<a class="brand" href="./"><img src="favicon.svg" alt="" width="44" height="44"><b>ETJS</b></a>
-		<div>
-			<p><a href="https://github.com/patryk-hd/etjs">Source code</a> · <a href="https://ko-fi.com/patrykhd" target="_blank" rel="noopener noreferrer">Buy me a coffee on Ko-fi</a></p>
-			<p>etjs is an independent, open-source community project under GPL-3.0, built on <a href="https://www.etlegacy.com">ET: Legacy</a> and the Wolfenstein: Enemy Territory GPL source code. It is not affiliated with or endorsed by id Software, ZeniMax Media, Bethesda, Microsoft, Splash Damage or the ET: Legacy team. Wolfenstein and Enemy Territory are trademarks of their respective owners.</p>
-		</div>
-	</div>
+<aside class="duty" aria-labelledby="duty-title">
+	<img class="emblem" src="assets/logo.svg" alt="" width="700" height="320" loading="lazy">
+	<h2 id="duty-title">Report for duty</h2>
+	<a class="btn order" href="room/">Create a room</a>
+	<p>etjs is free, with no ads and no tracking. If you enjoy it, you can buy its developer a coffee.</p>
+	<a class="btn btn--small btn--ghost" href="https://ko-fi.com/patrykhd" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9h13v7a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M17 10.5h1.5a3 3 0 0 1 0 6H17M8 3v3M12.5 3v3"/></svg>Buy me a coffee</a>
+</aside>
+
+<footer class="foot">
+	<nav aria-label="More">
+		<a href="#top">Back to top</a>
+		<a href="https://github.com/patryk-hd/etjs">Source code</a>
+		<a href="https://github.com/patryk-hd/etjs/blob/main/docs/GETTING-STARTED.md">Build it yourself</a>
+		<a href="https://ko-fi.com/patrykhd" target="_blank" rel="noopener noreferrer">Support on Ko-fi</a>
+	</nav>
+	<p>etjs is an independent, open-source community project under GPL-3.0, built on <a href="https://www.etlegacy.com">ET: Legacy</a> and the Wolfenstein: Enemy Territory GPL source code. It is not affiliated with or endorsed by id Software, ZeniMax Media, Bethesda, Microsoft, Splash Damage or the ET: Legacy team. Wolfenstein and Enemy Territory are trademarks of their respective owners.</p>
+	<p>The pictures on this page are illustrations made for etjs, not scenes from the game.</p>
 </footer>
 
 <script type="module" src="assets/home.js"></script>

@@ -56,7 +56,7 @@
 	border: 1.5px solid rgb(232 220 190 / 0.4);
 	background: rgb(12 14 11 / 0.34);
 	color: rgb(240 230 205 / 0.9);
-	font: 700 11px/1 var(--font-mono);
+	font: 700 11px/1 var(--font-body);
 	text-shadow: 0 1px 2px #000;
 	touch-action: none;
 	-webkit-user-select: none;
@@ -64,7 +64,7 @@
 }
 .touch button.is-down,
 .touch button[aria-pressed="true"] {
-	border-color: var(--brass-2);
+	border-color: var(--gold);
 	background: rgb(200 160 70 / 0.5);
 }
 
@@ -86,7 +86,7 @@
 	opacity: 1;
 }
 .touch__stick--sprint {
-	border-color: var(--brass-2);
+	border-color: var(--gold);
 }
 .touch__stick i {
 	position: absolute;
@@ -182,7 +182,7 @@
 	border: 1px solid rgb(232 220 190 / 0.35);
 	background: #000;
 	color: #fff;
-	font: 16px var(--font-mono); /* smaller, and iPhones zoom in */
+	font: 16px var(--font-body); /* smaller, and iPhones zoom in */
 	-webkit-user-select: text;
 	user-select: text;
 }
@@ -224,7 +224,7 @@
 	clip-path: inset(50%);
 }
 .touch-device .room-panel {
-	max-height: calc(var(--stage-height, 100vh) - 60px);
+	max-height: calc(var(--stage-height) - 60px);
 	z-index: 31;
 }
 .sideways .capture,
@@ -242,7 +242,7 @@
 	align-items: center;
 	gap: 8px;
 	color: rgb(240 230 205 / 0.9);
-	font: 700 11px/1 var(--font-mono);
+	font: 700 11px/1 var(--font-body);
 }
 .touch__more label input {
 	flex: 1;

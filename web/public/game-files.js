@@ -84,6 +84,14 @@ export async function findGameFiles() {
 	};
 }
 
+/** A pack this browser already keeps, or null. Never downloads anything. */
+export async function storedPack(path) {
+	const { files, cached } = await findGameFiles();
+	const file = cached && files.find((one) => one.path === path);
+	const response = file && await (await openCache()).match(cacheKey(file));
+	return response ? response.blob() : null;
+}
+
 /** Fill `out` from a response body, starting at `offset`. Returns where it stopped. */
 async function readInto(out, offset, response, onBytes) {
 	const reader = response.body.getReader();

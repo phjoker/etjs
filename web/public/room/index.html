@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Room · etjs</title>
 <meta name="description" content="Play Enemy Territory with friends, 1v1 to 6v6, straight from your browsers. Free, no install, no server.">
-<meta name="theme-color" content="#0c0e0b">
+<meta name="theme-color" content="#141310">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -16,6 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://patryk-hd.github.io/etjs/assets/social.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../assets/fonts/BarlowCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/play.css">
 <link rel="stylesheet" href="../assets/touch.css">
@@ -69,7 +70,7 @@
 </div>
 
 <div class="refused" id="lost" role="alertdialog" aria-labelledby="lost-title" hidden>
-	<div class="paper refused__card">
+	<div class="panel refused__card">
 		<h2 id="lost-title"></h2>
 		<p id="lost-text"></p>
 		<div class="refused__actions"><a href="./" id="lost-new" hidden>Create your own room</a></div>
@@ -77,7 +78,7 @@
 </div>
 
 <div class="refused" id="left" role="alertdialog" aria-labelledby="left-title" hidden>
-	<div class="paper refused__card">
+	<div class="panel refused__card">
 		<h2 id="left-title">Your friends are still playing</h2>
 		<p id="left-text"></p>
 		<div class="refused__actions">
@@ -95,9 +96,9 @@
 		<span><b>ETJS</b><small>Back to HQ</small></span>
 	</a>
 
-	<form class="paper enlist" id="enlist">
+	<form class="panel enlist" id="enlist">
 		<span class="stamp" id="stamp">Host</span>
-		<p class="overline overline--stamp">Private match · Stopwatch</p>
+		<p class="overline">Private match · Stopwatch</p>
 		<h1 id="title">Create a room</h1>
 		<p class="notice" id="notice" role="status" hidden></p>
 		<p class="sub" id="sub">Choose a match, then send the link to your friends.</p>

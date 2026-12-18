@@ -50,6 +50,11 @@ $('capture').addEventListener('click', () => {
 });
 
 // Sound: one button and Alt+M, remembered between visits.
+let muteListener = () => {};
+/** Tell `listener` when the player switches the sound off or on. */
+export const onMute = (listener) => {
+	muteListener = listener;
+};
 let muted = localStorage.getItem('etjs.muted') === '1';
 function setMuted(on) {
 	muted = on;
@@ -58,6 +63,7 @@ function setMuted(on) {
 	$('sound').title = `${on ? 'Unmute' : 'Mute'} sound (Alt+M)`;
 	$('sound-label').textContent = on ? 'Muted' : 'Sound on';
 	window.etl?.etjsSetMuted?.(on);
+	muteListener(on);
 }
 setMuted(muted);
 export const isMuted = () => muted;

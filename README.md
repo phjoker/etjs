@@ -8,20 +8,17 @@
 </p>
 
 <p align="center">
-  <a href="https://patryk-hd.github.io/etjs/room/">Create a room</a> ·
-  <a href="https://patryk-hd.github.io/etjs/">Website</a> ·
-  <a href="docs/HOSTING.md">Hosting and lag</a> ·
-  <a href="docs/DEVLOG.md">Dev log</a>
+  <a href="https://patryk-hd.github.io/etjs/room/"><img alt="Create a room" src="https://img.shields.io/badge/%E2%96%B6%20Create%20a%20room-f2b346?style=for-the-badge"></a>
+  <a href="https://patryk-hd.github.io/etjs/"><img alt="Website" src="https://img.shields.io/badge/Website-393225?style=for-the-badge"></a>
+  <a href="docs/HOSTING.md"><img alt="Hosting and lag" src="https://img.shields.io/badge/Hosting%20and%20lag-393225?style=for-the-badge"></a>
+  <a href="docs/DEVLOG.md"><img alt="Dev log" src="https://img.shields.io/badge/Dev%20log-393225?style=for-the-badge"></a>
+  <a href="https://ko-fi.com/patrykhd"><img alt="Buy me a coffee on Ko-fi" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-812b21?style=for-the-badge&logo=kofi&logoColor=efe1c6"></a>
 </p>
 
 <p align="center">
-  <a href="https://ko-fi.com/patrykhd"><img alt="Buy me a coffee on Ko-fi" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-d0a54a?style=for-the-badge&logo=kofi&logoColor=white"></a>
-</p>
-
-<p align="center">
-  <img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-d0a54a?style=flat-square">
-  <img alt="ET: Legacy v2.86.2" src="https://img.shields.io/badge/ET%3A%20Legacy-v2.86.2-59633f?style=flat-square">
-  <img alt="Status: early" src="https://img.shields.io/badge/status-early%20access-b3261e?style=flat-square">
+  <img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-90734a?style=flat-square&labelColor=25241c">
+  <img alt="ET: Legacy v2.86.2" src="https://img.shields.io/badge/ET%3A%20Legacy-v2.86.2-655842?style=flat-square&labelColor=25241c">
+  <img alt="Status: early" src="https://img.shields.io/badge/status-early%20access-a03a29?style=flat-square&labelColor=25241c">
 </p>
 
 ---

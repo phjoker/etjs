@@ -1,26 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="etjs">
-<!-- etjs emblem: the compass of the game's screen, Allies against Axis. Original artwork, GPL-3.0-or-later. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320">
 <defs>
-<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf4e0"/><stop offset=".48" stop-color="#cfc8b4"/><stop offset=".52" stop-color="#a49d8a"/><stop offset="1" stop-color="#e6dfca"/></linearGradient>
-<linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#777a70"/><stop offset=".45" stop-color="#34372f"/><stop offset="1" stop-color="#15170f"/></linearGradient>
-<radialGradient id="shade"><stop offset=".55" stop-opacity="0"/><stop offset="1" stop-opacity=".6"/></radialGradient>
-<clipPath id="field"><circle cx="256" cy="256" r="198"/></clipPath>
-<clipPath id="type"><path d="M139.6 185.0L163.7 185.0L163.7 327.0L139.6 327.0L125.4 312.8L125.4 199.2ZM172.2 185.0L233.3 185.0L241.8 193.5L241.8 223.3L172.2 223.3ZM172.2 239.0L221.9 239.0L229.0 246.1L229.0 265.9L221.9 273.0L172.2 273.0ZM172.2 288.7L241.8 288.7L241.8 318.5L233.3 327.0L172.2 327.0ZM270.2 185.0L318.5 185.0L318.5 224.8L258.8 224.8L258.8 196.4ZM327.0 185.0L375.3 185.0L386.6 196.4L386.6 224.8L327.0 224.8ZM302.9 233.3L342.6 233.3L342.6 315.6L331.3 327.0L314.2 327.0L302.9 315.6Z"/></clipPath>
+<linearGradient id="steel" x2="0" y2="1"><stop stop-color="#fff6e4"/><stop offset=".44" stop-color="#cabba5"/><stop offset=".46" stop-color="#887968"/><stop offset="1" stop-color="#f6ebd6"/></linearGradient>
+<linearGradient id="red" x2=".2" y2="1"><stop stop-color="#bc4836"/><stop offset=".6" stop-color="#591714"/><stop offset="1" stop-color="#912b22"/></linearGradient>
+<filter id="wear"><feTurbulence baseFrequency=".21" numOctaves="3" result="noise"/><feColorMatrix in="noise" type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="3" intercept="-1"/><feFuncG type="linear" slope="3" intercept="-1"/><feFuncB type="linear" slope="3" intercept="-1"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/></filter>
+<path id="wing" d="M10 10L342 66V103L48 58ZM65 76L325 113V144L100 119ZM115 137L316 154V183L146 173Z"/>
+<path id="et" d="M248 78H350L335 110H278L272 137H327L311 169H266L259 198H314L297 231H242L198 272L233 105ZM365 78H493L474 111H439L420 215L370 263L399 111H348Z"/>
 </defs>
-<circle cx="256" cy="256" r="252" fill="#0b0c08"/>
-<circle cx="256" cy="256" r="246" fill="url(#ring)"/>
-<path d="M298.0 17.7L295.9 29.5M338.8 28.6L334.7 39.9M377.0 46.4L368.0 62.0M411.6 70.6L403.8 79.8M441.4 100.4L432.2 108.2M465.6 135.0L450.0 144.0M483.4 173.2L472.1 177.3M494.3 214.0L482.5 216.1M498.0 256.0L468.0 256.0M494.3 298.0L482.5 295.9M483.4 338.8L472.1 334.7M465.6 377.0L450.0 368.0M441.4 411.6L432.2 403.8M411.6 441.4L403.8 432.2M377.0 465.6L368.0 450.0M338.8 483.4L334.7 472.1M298.0 494.3L295.9 482.5M256.0 498.0L256.0 468.0M214.0 494.3L216.1 482.5M173.2 483.4L177.3 472.1M135.0 465.6L144.0 450.0M100.4 441.4L108.2 432.2M70.6 411.6L79.8 403.8M46.4 377.0L62.0 368.0M28.6 338.8L39.9 334.7M17.7 298.0L29.5 295.9M14.0 256.0L44.0 256.0M17.7 214.0L29.5 216.1M28.6 173.2L39.9 177.3M46.4 135.0L62.0 144.0M70.6 100.4L79.8 108.2M100.4 70.6L108.2 79.8M135.0 46.4L144.0 62.0M173.2 28.6L177.3 39.9M214.0 17.7L216.1 29.5" stroke="#e8dcbe" stroke-width="5"/>
-<circle cx="256" cy="256" r="203" fill="none" stroke="#0b0c08" stroke-width="10"/>
-<g clip-path="url(#field)">
-<path d="M0 0H512L0 512Z" fill="#4f6136"/><path d="M512 0V512H0Z" fill="#93201a"/>
-<path d="M512 0L0 512" stroke="#0b0c08" stroke-width="9"/>
-<polygon points="196.0,70.0 207.2,104.5 243.6,104.5 214.2,125.9 225.4,160.5 196.0,139.1 166.6,160.5 177.8,125.9 148.4,104.5 184.8,104.5" fill="#e9e2cc"/>
-<path d="M314.0 388.0L322.8 379.2Q338.2 376.1 358.0 365.6L358.0 410.4Q338.2 399.9 322.8 396.8ZM314.0 388.0L322.8 396.8Q325.9 412.2 336.4 432.0L291.6 432.0Q302.1 412.2 305.2 396.8ZM314.0 388.0L305.2 396.8Q289.8 399.9 270.0 410.4L270.0 365.6Q289.8 376.1 305.2 379.2ZM314.0 388.0L305.2 379.2Q302.1 363.8 291.6 344.0L336.4 344.0Q325.9 363.8 322.8 379.2Z" fill="#0f100c" stroke="#e9e2cc" stroke-width="9" paint-order="stroke"/>
-<circle cx="256" cy="256" r="198" fill="url(#shade)"/>
-</g>
-<circle cx="256" cy="256" r="198" fill="none" stroke="#d0a54a" stroke-width="4"/>
-<path d="M256 6l27 62-27-13-27 13z" fill="#d8382c" stroke="#0b0c08" stroke-width="6" stroke-linejoin="round"/>
-<path d="M139.6 185.0L163.7 185.0L163.7 327.0L139.6 327.0L125.4 312.8L125.4 199.2ZM172.2 185.0L233.3 185.0L241.8 193.5L241.8 223.3L172.2 223.3ZM172.2 239.0L221.9 239.0L229.0 246.1L229.0 265.9L221.9 273.0L172.2 273.0ZM172.2 288.7L241.8 288.7L241.8 318.5L233.3 327.0L172.2 327.0ZM270.2 185.0L318.5 185.0L318.5 224.8L258.8 224.8L258.8 196.4ZM327.0 185.0L375.3 185.0L386.6 196.4L386.6 224.8L327.0 224.8ZM302.9 233.3L342.6 233.3L342.6 315.6L331.3 327.0L314.2 327.0L302.9 315.6Z" fill="#0b0c08" stroke="#0b0c08" stroke-width="26" stroke-linejoin="round"/>
-<path d="M139.6 185.0L163.7 185.0L163.7 327.0L139.6 327.0L125.4 312.8L125.4 199.2ZM172.2 185.0L233.3 185.0L241.8 193.5L241.8 223.3L172.2 223.3ZM172.2 239.0L221.9 239.0L229.0 246.1L229.0 265.9L221.9 273.0L172.2 273.0ZM172.2 288.7L241.8 288.7L241.8 318.5L233.3 327.0L172.2 327.0ZM270.2 185.0L318.5 185.0L318.5 224.8L258.8 224.8L258.8 196.4ZM327.0 185.0L375.3 185.0L386.6 196.4L386.6 224.8L327.0 224.8ZM302.9 233.3L342.6 233.3L342.6 315.6L331.3 327.0L314.2 327.0L302.9 315.6Z" fill="url(#steel)"/>
-<g clip-path="url(#type)"><path d="M232 262l15 -15M184 189l5 -6M166 258l21 -11M224 243l14 -12M145 304l11 -12M144 198l16 -17M289 323l4 -4M250 315l6 -6M190 192l16 -7M239 190l17 -8M296 232l18 -10M280 262l8 -6M333 282l11 -5M345 191l6 -6M129 292l15 -9M385 236l6 -6M214 304l11 -13M239 192l11 -12M172 276l18 -11M202 277l6 -8M197 283l12 -12M345 303l10 -3M194 194l14 -5M282 263l11 -10M204 242l15 -5M144 221l20 -11" stroke="#2a2b22" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/></g>
-</svg>
+<g fill="url(#red)" stroke="url(#steel)" stroke-width="4"><use href="#wing"/><use href="#wing" transform="translate(700) scale(-1 1)"/><path d="M350 35L452 157L350 306L248 157Z"/></g>
+<use href="#et" stroke="#100c09" stroke-width="16" transform="translate(1 4)"/><use href="#et" fill="url(#steel)" stroke="#fff2d6" stroke-width="2"/><g opacity=".29" filter="url(#wear)" fill="white"><use href="#et"/></g></svg>
