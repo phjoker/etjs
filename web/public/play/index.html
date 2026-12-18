@@ -19,9 +19,14 @@
 <body>
 <canvas id="canvas" tabindex="-1"></canvas>
 
-<div class="capture" id="capture" hidden>
-	<button type="button" class="btn capture__btn" id="capture-btn">Click to resume</button>
-	<p class="capture__hint" id="capture-hint"></p>
+<div class="capture" id="capture" role="dialog" aria-labelledby="capture-title" hidden>
+	<div class="panel pause">
+		<h2 id="capture-title">The match goes on</h2>
+		<button type="button" class="btn" id="capture-btn">Enter the game</button>
+		<button type="button" class="btn btn--ghost" id="menu-invite">Copy invite link</button>
+		<button type="button" class="btn btn--ghost" id="menu-game">Game menu</button>
+		<p class="pause__hint" id="capture-hint" role="status"></p>
+	</div>
 </div>
 
 <div class="refused" id="refused" role="dialog" aria-labelledby="refused-title" hidden>
@@ -41,8 +46,8 @@
 
 <div class="deploy" id="deploy">
 	<a class="brand deploy__top" href="../">
-		<img src="../favicon.svg" alt="" width="44" height="44">
-		<span><b>ETJS</b><small>Back to HQ</small></span>
+		<img src="../assets/wordmark.svg" alt="etjs" width="75" height="40">
+		<small>Back to HQ</small>
 	</a>
 
 	<form class="panel enlist" id="enlist">

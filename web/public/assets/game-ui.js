@@ -28,24 +28,24 @@ if ($('tip')) {
 
 /** Copy an invite link, and show it in case the browser refuses. */
 export async function copyInvite(link) {
+	const focused = document.activeElement;
 	$('invite-link').value = link;
 	$('invite-box').hidden = false;
 	$('invite-link').select();
 	try {
 		await navigator.clipboard.writeText(link);
-		$('invite-label').textContent = 'Link copied';
+		$('invite-label').textContent = $('menu-invite').textContent = 'Link copied';
+		focused?.focus();
 	} catch {
-		$('invite-label').textContent = 'Copy the link';
+		$('invite-label').textContent = $('menu-invite').textContent = 'Copy the link';
 	}
 	setTimeout(() => {
 		$('invite-label').textContent = 'Invite';
+		$('menu-invite').textContent = 'Copy invite link';
 	}, 2500);
 }
 // close the invite box when going back to the game
 $('canvas').addEventListener('mousedown', () => {
-	$('invite-box').hidden = true;
-});
-$('capture').addEventListener('click', () => {
 	$('invite-box').hidden = true;
 });
 
@@ -118,54 +118,152 @@ addEventListener('keydown', (event) => {
 	}
 }, true);
 
-// Mouse capture: when the browser let go of the mouse (Esc, another tab or
-// app) but the game still wants it, cover the game. The click that brings the
-// mouse back lands on this cover, not in the game, so it never fires a shot.
+// The menu over the game: it comes when the browser let go of the mouse (Esc,
+// another tab or app) but the game still wants it. The click that brings the
+// mouse back lands here, not in the game, so it never fires a shot. It can be
+// used with the keyboard alone: some browsers show the cursor only once the
+// mouse moves.
+const menu = $('capture');
 function updateCaptureHint() {
-	const escapeKept = canLockEscape && document.fullscreenElement;
-	$('capture-hint').textContent = escapeKept
-		? 'The mouse stays in the game. Esc opens the game menu.'
-		: canLockEscape
-			? 'Esc releases the mouse in a window. Play in full screen (Alt+Enter) and Esc stays in the game.'
-			: 'This browser always releases the mouse on Esc. Click to return.';
+	$('capture-hint').textContent = !canLockEscape
+		? ''
+		: document.fullscreenElement
+			? 'In full screen Esc opens the game menu. Hold Esc to leave full screen.'
+			: 'In full screen (Alt+Enter) Esc opens the game menu right away.';
 }
 updateCaptureHint();
 // Some browsers (embedded browsers, some kiosk setups) never allow capture.
-// Then the cover would block the game for good, so step aside and let the
-// game run with the normal mouse. A temporary refusal (Chrome refuses for
-// about a second after Esc) keeps the cover with a "try again" hint.
+// Then the menu would block the game for good, so step aside and let the game
+// run with the normal mouse.
 let captureUnavailable = isTouch || !HTMLCanvasElement.prototype.requestPointerLock;
 let captureFailures = 0;
-function resumeCapture() {
-	$('canvas').focus();
-	const result = $('canvas').requestPointerLock();
-	result?.catch?.(() => {});
-}
-function captureRefused(error) {
-	captureFailures++;
-	const permanent = /root document|not (?:allowed|supported)|sandbox/i.test(error.message) || error.name === 'NotSupportedError';
-	if (permanent || captureFailures >= 3) {
-		captureUnavailable = true;
-		$('capture').hidden = true;
-		console.info('mouse capture unavailable in this browser:', error.name, error.message);
+let resuming = false;
+let onAnswer = () => {};
+let menuTimer = 0;
+
+function openMenu() {
+	if (!menu.hidden || resuming) {
 		return;
 	}
-	$('capture-hint').textContent = 'The browser needs a moment after Esc. Click again.';
+	$('menu-invite').hidden = $('invite').hidden;
+	menu.hidden = false;
+	if ([document.body, $('canvas'), null].includes(document.activeElement) && !document.querySelector('.refused:not([hidden])')) {
+		$('capture-btn').focus();
+	}
 }
-$('capture').addEventListener('click', resumeCapture);
+
+/** Ask for the mouse once. The answer: null, or the browser's error. */
+function askForMouse() {
+	return new Promise((resolve) => {
+		const timer = setTimeout(() => resolve({ name: 'Timeout', message: '' }), 1000);
+		onAnswer = (error) => {
+			clearTimeout(timer);
+			onAnswer = () => {};
+			resolve(error);
+		};
+		$('canvas').requestPointerLock();
+	});
+}
+
+/**
+ * Back into the game. Must come from a click or key. Browsers refuse for about
+ * a second after Esc, so keep asking for a moment.
+ * @returns {Promise<boolean>} whether the game has the mouse
+ */
+export async function resumeCapture() {
+	if (captureUnavailable || document.pointerLockElement || resuming) {
+		$('canvas').focus();
+		return Boolean(document.pointerLockElement);
+	}
+	resuming = true;
+	let error = null;
+	const giveUp = performance.now() + 2500;
+	do {
+		if (error) {
+			$('capture-hint').textContent = 'One moment…';
+			await new Promise((resolve) => setTimeout(resolve, 200));
+		}
+		error = await askForMouse();
+		captureUnavailable = Boolean(error) && (/root document|not (?:allowed|supported)|sandbox/i.test(error.message) || error.name === 'NotSupportedError');
+	} while (error && !captureUnavailable && performance.now() < giveUp);
+	resuming = false;
+	updateCaptureHint();
+	if (!error) {
+		return true;
+	}
+	if (captureUnavailable || ++captureFailures >= 3) {
+		captureUnavailable = true;
+		menu.hidden = true;
+		$('canvas').focus();
+		console.info('mouse capture unavailable in this browser:', error.name, error.message);
+		return false;
+	}
+	openMenu();
+	$('capture-hint').textContent = 'The browser kept the mouse. If it is asking you something, answer that first. Then try again.';
+	return false;
+}
+
 $('canvas').addEventListener('etjs:capture', (event) => {
 	const { wanted, locked, error } = event.detail;
-	if (locked) {
-		captureFailures = 0;
-		updateCaptureHint();
-	}
-	if (error && wanted && !locked) {
-		captureRefused(error);
-	}
-	$('capture').hidden = captureUnavailable || !wanted || locked;
 	// the buttons are out of reach while playing, and cover the compass
 	document.body.classList.toggle('playing', locked);
+	if (locked) {
+		captureFailures = 0;
+		captureUnavailable = isTouch; // a click on the game can still bring it back
+		menu.hidden = true;
+		$('invite-box').hidden = true;
+		$('capture-btn').textContent = 'Back to the game';
+		$('canvas').focus();
+		onAnswer(null);
+	} else if (error) {
+		onAnswer(error);
+	}
+	// a moment later: after a new map the game gets the mouse back by itself
+	clearTimeout(menuTimer);
+	if (wanted && !locked && !captureUnavailable) {
+		menuTimer = setTimeout(openMenu, 100);
+	}
 });
+
+menu.addEventListener('click', ({ target }) => {
+	if (!target.closest('button') || target.id === 'capture-btn') {
+		resumeCapture();
+	}
+});
+$('menu-invite').addEventListener('click', () => $('invite').click());
+$('menu-game').addEventListener('click', async () => {
+	if (await resumeCapture() || captureUnavailable) {
+		for (const type of ['keydown', 'keyup']) {
+			dispatchEvent(new KeyboardEvent(type, { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+		}
+	}
+});
+menu.addEventListener('keydown', (event) => {
+	const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+	if (step) {
+		event.preventDefault();
+		const buttons = [...menu.querySelectorAll('button:not([hidden])')];
+		buttons.at((buttons.indexOf(document.activeElement) + step) % buttons.length).focus();
+	}
+});
+
+// The engine hears every key on the page. While one of the page's buttons,
+// lists or text fields has the focus, the keys are for that one.
+const pageKeys = new Set();
+for (const type of ['keydown', 'keypress', 'keyup']) {
+	document.addEventListener(type, (event) => {
+		if (!event.target.closest?.('button, input, select, textarea, a, summary')) {
+			return;
+		}
+		if (type === 'keydown') {
+			pageKeys.add(event.code);
+		} else if (type === 'keyup' && !pageKeys.delete(event.code)) {
+			return; // pressed in the game: it must hear that the key is up again
+		}
+		event.stopPropagation();
+	});
+}
+$('canvas').addEventListener('mousedown', () => $('canvas').focus());
 
 /**
  * The engine renders at the size chosen when it started. When the window

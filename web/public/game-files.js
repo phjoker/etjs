@@ -230,7 +230,10 @@ export async function loadGameFiles({ files }, onBytes = () => {}) {
 	if (cache) {
 		prune(cache, files).catch(() => {});
 		// ask the browser not to clear them when the disk fills up
-		navigator.storage?.persist?.().catch(() => {});
+		if (!/firefox/i.test(navigator.userAgent)) {
+			// Firefox asks the player, and gives the game no mouse until they answer
+			navigator.storage?.persist?.().catch(() => {});
+		}
 	}
 	return loaded;
 }

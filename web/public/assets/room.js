@@ -15,7 +15,7 @@ import { codeFromHash, newCode } from '../rooms/secret.js';
 import { siteUrl } from '../site.js';
 import { enterFullscreen, isTouch, keepScreenOn, showHorizontally } from '../stage.js';
 import { startTouch } from '../touch.js';
-import { copyInvite, isMuted, keepAspect, log, onMute, showError, showLicense } from './game-ui.js';
+import { copyInvite, isMuted, keepAspect, log, onMute, resumeCapture, showError, showLicense } from './game-ui.js';
 import { lobbySound } from './ambience.js';
 
 const $ = (id) => document.getElementById(id);
@@ -155,6 +155,7 @@ $('panel-players').addEventListener('click', ({ target }) => {
 $('room-button').addEventListener('click', () => {
 	const open = $('room-panel').hidden;
 	$('room-panel').hidden = !open;
+	$('invite-box').hidden = true; // the same corner
 	$('room-button').setAttribute('aria-expanded', String(open));
 });
 function closePanel() {
@@ -163,10 +164,14 @@ function closePanel() {
 }
 function backToGame() {
 	closePanel();
-	$('canvas').focus();
+	resumeCapture();
 }
 $('canvas').addEventListener('mousedown', closePanel);
-$('capture').addEventListener('click', closePanel);
+$('canvas').addEventListener('etjs:capture', ({ detail }) => detail.locked && closePanel());
+$('menu-room').addEventListener('click', () => {
+	$('room-button').click();
+	$('room-panel').querySelector('button, select')?.focus(); // nothing happens if it was closed
+});
 $('invite').addEventListener('click', () => copyInvite(siteUrl(`room/#${code}`)));
 
 /** Run a command in this player's game. */

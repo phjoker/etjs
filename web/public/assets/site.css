@@ -71,12 +71,8 @@ h3 {
 .brand {
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	color: var(--bone);
-	font: 700 30px/1 var(--font-field);
-	letter-spacing: 0.1em;
+	gap: 14px;
 	text-decoration: none;
-	text-transform: uppercase;
 }
 
 .brand img {
@@ -84,11 +80,12 @@ h3 {
 }
 
 .brand small {
-	display: block;
-	margin-top: 3px;
-	font-size: 14px;
-	letter-spacing: 0.08em;
+	padding-left: 14px;
+	border-left: 1px solid var(--gold-line);
 	color: var(--gold);
+	font: 700 16px/26px var(--font-field);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
 }
 
 .overline {

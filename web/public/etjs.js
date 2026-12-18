@@ -386,8 +386,12 @@ export async function startETJS(options) {
  *   refuses) the normal capture is used.
  * - Report on the canvas (`etjs:capture` event, detail `{ wanted, locked }`)
  *   whether the game wants the mouse and whether it has it, so the page can
- *   cover the game with "click to resume" when the browser let it go (Esc,
- *   switching tabs). The game says what it wants via Module.etjsOnMouseGrab.
+ *   show its menu when the browser let it go (Esc, switching tabs). The game
+ *   says what it wants via Module.etjsOnMouseGrab.
+ * - The page's menu and buttons lie over the canvas. A mouse on them has left
+ *   the canvas, not the game: the game must not hear of it. It would let go of
+ *   the mouse, the menu would go, the mouse would be back on the canvas, the
+ *   game would want it again, and so on, many times a second.
  */
 function manageMouseCapture(canvas, Module) {
 	let wanted = false;
@@ -399,7 +403,18 @@ function manageMouseCapture(canvas, Module) {
 		wanted = Boolean(on);
 		report();
 	};
-	document.addEventListener('pointerlockchange', report);
+	document.addEventListener('pointerlockchange', () => {
+		report();
+		if (document.pointerLockElement === canvas) {
+			// after a new window size the game waits for the mouse to come in
+			canvas.dispatchEvent(new MouseEvent('mouseenter'));
+		}
+	});
+	addEventListener('mouseleave', (event) => {
+		if (event.target === canvas) {
+			event.stopImmediatePropagation();
+		}
+	}, true);
 	// Safari and Firefox report refusals only through this event
 	document.addEventListener('pointerlockerror', () => report({ name: 'PointerLockError', message: '' }));
 

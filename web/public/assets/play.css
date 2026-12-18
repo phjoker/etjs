@@ -374,17 +374,35 @@ body.debug #log {
 .capture[hidden] {
 	display: none;
 }
-.capture__btn {
-	font-size: 18px;
-	padding: 14px 28px;
+.pause {
+	display: grid;
+	gap: 8px;
+	width: min(300px, calc(100vw - 32px));
+	padding: 18px;
+	border-top: 3px solid var(--gold);
+	cursor: default;
 }
-.capture__hint {
-	max-width: 34ch;
-	margin: 0;
-	color: var(--bone);
+.pause h2 {
+	margin: 0 0 4px;
+	font-size: 22px;
+	text-align: center;
+}
+.pause .btn {
+	padding: 11px 16px;
+	font-size: 18px;
+	text-align: center;
+}
+.pause .btn[hidden] {
+	display: none;
+}
+.pause__hint {
+	margin: 4px 0 0;
+	color: var(--text);
 	font: 13px/1.5 var(--font-body);
 	text-align: center;
-	text-shadow: 0 1px 2px #000;
+}
+.pause__hint:empty {
+	display: none;
 }
 
 .invite-box {
@@ -419,7 +437,7 @@ body.debug #log {
 .refused {
 	position: fixed;
 	inset: 0;
-	z-index: 25; /* above "click to resume" */
+	z-index: 25; /* above the menu of the game */
 	display: grid;
 	place-content: center;
 	padding: 16px;

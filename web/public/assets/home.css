@@ -580,14 +580,9 @@ main {
 		height: 60px;
 	}
 
-	.nav .brand {
-		gap: 6px;
-		font-size: 22px;
-	}
-
 	.nav .brand img {
-		width: 28px;
-		height: 28px;
+		width: 56px;
+		height: 30px;
 	}
 
 	.hero {
