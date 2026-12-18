@@ -16,9 +16,11 @@ start fast and play smoothly. Everything else waits here.
 
 **Phones (later)**
 
-- The controls and the horizontal view exist (`touch.js`, `stage.js`) but ran only
-  in an emulator. Try real Android phones and iPhones.
-- Memory: the game takes about 750 MB, which iPhones may refuse.
+- The game runs on an iPhone (December 2026). Try Android phones and older iPhones:
+  it takes about 750 MB of memory, which some may refuse.
+- Aiming and firing with one thumb is hard. Ideas: a second fire button on the left, a
+  fire button that follows the thumb, slower aim while firing, aiming by tilting the
+  phone, buttons that can be moved.
 
 **Parked**
 
