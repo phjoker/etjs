@@ -9,6 +9,7 @@ node_modules/
 
 # match reports: soldier names and what computers players have
 etjs-match-*.json
+/problem-reports/
 
 # local
 .DS_Store

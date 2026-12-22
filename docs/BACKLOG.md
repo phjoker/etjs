@@ -7,7 +7,7 @@ start fast and play smoothly. Everything else waits here.
 
 - Play across the internet with full teams, and measure delay, lost packets and
   the host's upload.
-- Test Safari, and capturing the mouse in Firefox.
+- Test Safari, and capturing the mouse in Firefox. Also "Report a problem" in both.
 - A relay (TURN) for networks that refuse direct connections. It must be free to
   use, which rules out most.
 - Keep the team after a page reload.

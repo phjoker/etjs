@@ -17,6 +17,7 @@ import { enterFullscreen, isTouch, keepScreenOn, showHorizontally } from '../sta
 import { startTouch } from '../touch.js';
 import { copyInvite, isMuted, keepAspect, log, onMute, resumeCapture, showError, showLicense } from './game-ui.js';
 import { lobbySound } from './ambience.js';
+import { setupReports } from './report-problem.js';
 
 const $ = (id) => document.getElementById(id);
 const network = config.rooms;
@@ -290,12 +291,30 @@ function markLag() {
 }
 // capture phase, so the game never sees the shortcut
 addEventListener('keydown', (event) => {
-	if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyL') {
+	// on a Polish Mac this types an ł: not a shortcut while writing
+	if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyL' && !event.target.closest?.('dialog')) {
 		event.preventDefault();
 		event.stopImmediatePropagation();
 		markLag();
 	}
 }, true);
+// The game's own warnings only: its log also has names and chat.
+const WARNING = /^\s*\d*\s*(\[skipnotify\])?(WARNING|ERROR|Error|Sys_Error)\b/;
+const nameField = $('name'); // the lobby leaves the page when the game starts
+const statusLine = $('status');
+setupReports({
+	page: hosting ? 'room, host' : 'room, guest',
+	details: () => {
+		const lines = window.etjsLog().replace(/\x1b\[[\d;]*m|\^./g, '').split('\n').filter((line) => WARNING.test(line)).slice(-10);
+		if (statusLine.classList.contains('error')) {
+			lines.push(statusLine.textContent);
+		}
+		if (!$('lost').hidden) {
+			lines.push(`${$('lost-title').textContent}: ${$('lost-text').textContent}`);
+		}
+		return { names: [nameField.value], messages: lines };
+	},
+});
 $('report-save').addEventListener('click', () => saveReport(report.id).catch((error) => console.warn('report:', error)));
 
 async function showReports() {

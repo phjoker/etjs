@@ -1,8 +1,10 @@
 // Landing page.
 
 import { setupAmbience } from './ambience.js';
+import { setupReports } from './report-problem.js';
 
 setupAmbience(document.getElementById('site-sound'));
+setupReports({ page: 'home' });
 
 // Classes and maps: the chosen button says what stands below the list.
 for (const picker of document.querySelectorAll('.picker')) {

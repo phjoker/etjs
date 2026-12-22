@@ -59,7 +59,7 @@ export async function describeRoute(connection) {
 	return {};
 }
 
-function aboutThisComputer(graphics) {
+export function aboutThisComputer(graphics) {
 	const brands = navigator.userAgentData?.brands?.map(({ brand, version }) => `${brand} ${version}`).join(', ');
 	return {
 		browser: (brands ? `${brands} on ${navigator.userAgentData.platform}` : navigator.userAgent).slice(0, 250),

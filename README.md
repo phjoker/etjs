@@ -26,7 +26,7 @@
 etjs runs the ET: Legacy engine in the browser, both the game and its server. A match runs in the browser of the player who creates the room, and friends connect straight to it.
 
 > [!IMPORTANT]
-> **Rooms are new and need testers.** So far they have been played at home, not yet across the internet or with full teams. Tell us how it goes in the [issues](https://github.com/patryk-hd/etjs/issues).
+> **Rooms are new and need testers.** So far they have been played at home, not yet across the internet or with full teams. Tell us how it goes: **Report a problem** on the website or in the game's **Room** panel needs no account and only the developer can read it. For a public discussion there are the [issues](https://github.com/patryk-hd/etjs/issues).
 
 ## Play
 
@@ -110,6 +110,7 @@ etjs does not include Enemy Territory's game data.
 | `scripts/build-client.sh` | Builds the game, the match server and the room rules into `web/public/engine` |
 | `scripts/pages-site.mjs` | Makes the static website |
 | `scripts/read-report.mjs` | Shows what stands out in a saved match report |
+| `scripts/problem-reports.mjs` | Collects what players sent with **Report a problem** |
 | `web/public/` | Website (`/`), rooms (`/room/`, code in `rooms/`) and the game's loader (`etjs.js`) |
 | `gateway/` | Local web server for development, and the tests |
 | `docs/` | [Hosting and lag](docs/HOSTING.md), [running it yourself](docs/GETTING-STARTED.md), [dev log](docs/DEVLOG.md), [backlog](docs/BACKLOG.md), [strategy](docs/STRATEGY.md) |

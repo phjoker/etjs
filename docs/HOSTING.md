@@ -71,7 +71,7 @@ who still have the page open come back by themselves.
 Every game notes how it runs, every 5 seconds: frame rate, delay, late and lost
 updates, the kind of connection, computer and browser, and the game's own
 warnings. With the soldier names these go to the host of the room and nobody
-else. Internet addresses, chat and the room's link are not in them. Who doesn't
+else, unless one of you adds them to a [problem report](#report-a-problem). Internet addresses, chat and the room's link are not in them. Who doesn't
 want this unticks **Help find lag** on the room page.
 
 1. **During the match**, press **Alt+L** (Option+L on a Mac) the moment something
@@ -84,6 +84,26 @@ want this unticks **Help find lag** on the room page.
 
 To read one: `node scripts/read-report.mjs etjs-match-….json` shows the moments
 that stand out, `--all` everything.
+
+## Report a problem
+
+**Report a problem** is on the website's home page, on the room page, in the
+**Room** panel during a match, and on messages about errors. No account needed.
+
+- **What is in it:** what you write, your browser and graphics card, the game's last
+  warnings and, if you leave the box ticked, the notes of your last match. **See
+  exactly what is sent** shows all of it before you send.
+- **What is not:** soldier names (they become "Player 1", "Player 2"), internet
+  addresses and room links. What you write yourself is only searched for room links.
+- **Who can read it:** only the developer of etjs. Your browser encrypts it, and the
+  public relays that also connect the rooms keep it until it is collected. They see
+  your internet address and the rough size, not the content. They are asked to delete
+  it after 60 days.
+- **An answer** is only possible if you leave a way to reach you.
+
+Running your own copy of the site? `node scripts/problem-reports.mjs --new-key` makes
+your key; put the public half into `reportsTo` in `web/public/config.js`, or leave that
+empty to hide the button. Without options the script collects the new reports.
 
 ## If someone can't connect
 

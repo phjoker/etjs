@@ -79,7 +79,7 @@
 	<div class="panel refused__card">
 		<h2 id="lost-title"></h2>
 		<p id="lost-text"></p>
-		<div class="refused__actions"><a href="./" id="lost-new" hidden>Create your own room</a></div>
+		<div class="refused__actions"><a href="./" id="lost-new" hidden>Create your own room</a><button type="button" class="report-link" data-report>Report a problem</button></div>
 	</div>
 </div>
 
@@ -146,6 +146,7 @@
 			<div class="loading" id="loading" hidden>
 				<div class="bar"><i id="bar"></i></div>
 				<div id="status"></div>
+				<button type="button" class="report-link" data-report>Report this problem</button>
 			</div>
 		</div>
 
@@ -178,13 +179,14 @@
 		<details class="advice">
 			<summary>What is noted?</summary>
 			<p>Every 5 seconds: frame rate, delay and late or lost updates. Also your soldier name, the kind of computer and browser, and the game's own warnings. Not your internet address, chat or the room's link.</p>
-			<p>The notes stay in your browser and go to the host of your room, who can save them as a file. Nobody else gets them. <b>Alt+L</b> in the game marks the moment you feel lag.</p>
+			<p>The notes stay in your browser and go to the host of your room, who can save them as a file. Nobody else gets them, unless one of you adds them to a problem report: then without names. <b>Alt+L</b> in the game marks the moment you feel lag.</p>
 		</details>
 		<details class="advice" id="reports" hidden>
 			<summary>Match reports</summary>
 			<ul id="reports-list"></ul>
 			<button type="button" id="reports-delete">Delete all</button>
 		</details>
+		<p class="advice"><button type="button" class="report-link" data-report>Report a problem</button> without an account or your name.</p>
 
 		<p class="tip for-touch">Left thumb: move, and push far to sprint. Right thumb: aim. Hold <b>Fire</b> and slide to aim while shooting. <b>Team</b> picks your team and class, <b>Ready</b> starts the match when everyone is. The game is always horizontal: turn your phone.</p>
 		<p class="tip for-keys">In the game, <b>L</b> picks your team and class and <b>F3</b> says you are ready. The match starts when everyone is. In Stopwatch both teams attack once: the faster attack wins.</p>
@@ -255,6 +257,10 @@
 		<p class="for-keys">Felt lag? Press <b>Alt+L</b> in that moment.</p>
 		<p class="for-touch">Felt lag? Tap <b>More</b>, then <b>Mark lag</b>.</p>
 		<button type="button" class="btn btn--small" id="report-save">Save report</button>
+	</section>
+	<section>
+		<h2>Something wrong?</h2>
+		<button type="button" class="btn btn--small" data-report>Report a problem</button>
 	</section>
 	<section>
 		<h2>Done playing?</h2>

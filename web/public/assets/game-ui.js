@@ -73,7 +73,7 @@ $('sound').addEventListener('click', () => {
 });
 // capture phase, so the game never sees the shortcut
 addEventListener('keydown', (event) => {
-	if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyM') {
+	if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyM' && !event.target.closest?.('dialog')) {
 		event.preventDefault();
 		event.stopImmediatePropagation();
 		setMuted(!muted);
@@ -252,7 +252,7 @@ menu.addEventListener('keydown', (event) => {
 const pageKeys = new Set();
 for (const type of ['keydown', 'keypress', 'keyup']) {
 	document.addEventListener(type, (event) => {
-		if (!event.target.closest?.('button, input, select, textarea, a, summary')) {
+		if (!event.target.closest?.('button, input, select, textarea, a, summary, dialog')) {
 			return;
 		}
 		if (type === 'keydown') {

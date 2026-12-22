@@ -10,7 +10,12 @@ if (!file) {
 	console.error('usage: node scripts/read-report.mjs <report.json> [--all]');
 	process.exit(1);
 }
-const report = JSON.parse(readFileSync(file, 'utf8'));
+const saved = JSON.parse(readFileSync(file, 'utf8'));
+const report = saved.match ?? saved; // a problem report may have one in it
+if (!report.players) {
+	console.error('There are no notes of a match in this file.');
+	process.exit(1);
+}
 const all = flags.includes('--all');
 // names and texts come from other players' browsers: keep them from controlling the terminal
 const plain = (value) => String(value ?? '').replace(/[\x00-\x1f\x7f-\x9f]/g, '?');

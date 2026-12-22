@@ -504,7 +504,12 @@ main {
 	gap: 10px 30px;
 }
 
-.foot nav a {
+.foot nav a,
+.foot nav button {
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
 	color: var(--bone);
 	font: 700 19px/1.1 var(--font-field);
 	letter-spacing: 0.045em;
@@ -512,7 +517,8 @@ main {
 	text-transform: uppercase;
 }
 
-.foot nav a:hover {
+.foot nav a:hover,
+.foot nav button:hover {
 	color: var(--gold);
 }
 

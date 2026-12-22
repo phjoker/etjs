@@ -8,6 +8,9 @@ export const config = {
 	// the original game packs (etmain/pak0.pk3 ...) for players of a server that
 	// has none itself: must allow cross-origin requests
 	gameFiles: 'https://mirror.etlegacy.com/',
+	// the public key of whoever gets the problem reports of this site
+	// (scripts/problem-reports.mjs --new-key); '' = no "Report a problem"
+	reportsTo: 'BNkvx9UfwJaW68w1ZJ9jNBgfWdTfkdecTn8nDFE3SvFCS/GAqqjpA61rfG8orzwBkRfRz08yzq7KMIs2JINq/rM=',
 	rooms: {
 		// free public Nostr relays: pass encrypted connection details between the
 		// players of a room, one working relay is enough
