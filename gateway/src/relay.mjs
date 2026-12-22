@@ -302,6 +302,8 @@ export class Relay {
 		this.log = options.log ?? console;
 		/** @type {Map<number, Room>} */
 		this.rooms = new Map();
+		/** @type {Map<number, string>} port -> client address, of rooms whose port is being opened */
+		this.opening = new Map();
 		/** @type {Map<string, {port: number, until: number}>} token -> port kept for a reconnecting agent */
 		this.reserved = new Map();
 		this.wss = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 64 * 1024 });
@@ -350,8 +352,8 @@ export class Relay {
 			return true;
 		}
 		const owner = this.clientAddress(req);
-		const owned = [...this.rooms.values()].filter((r) => r.owner === owner).length;
-		if (owned >= this.maxRoomsPerClient || this.rooms.size >= this.maxRooms) {
+		const owners = [...[...this.rooms.values()].map((r) => r.owner), ...this.opening.values()];
+		if (owners.filter((one) => one === owner).length >= this.maxRoomsPerClient || owners.length >= this.maxRooms) {
 			reject('429 Too Many Requests');
 			return true;
 		}
@@ -377,11 +379,11 @@ export class Relay {
 			}
 		}
 		const kept = this.reserved.get(token);
-		if (kept && !this.rooms.has(kept.port)) {
+		if (kept && !this.rooms.has(kept.port) && !this.opening.has(kept.port)) {
 			this.reserved.delete(token);
 			return kept.port;
 		}
-		const taken = new Set([...this.rooms.keys(), ...[...this.reserved.values()].map((r) => r.port)]);
+		const taken = new Set([...this.rooms.keys(), ...this.opening.keys(), ...[...this.reserved.values()].map((r) => r.port)]);
 		for (let port = this.ports[0]; port <= this.ports[1]; port++) {
 			if (!taken.has(port)) {
 				return port;
@@ -397,15 +399,24 @@ export class Relay {
 	}
 
 	async #openRoom(ws, owner, token, listed) {
+		ws.on('error', () => {}); // from the start: without a listener it would end the server
 		const port = this.#pickPort(token);
 		const udp = dgram.createSocket('udp4');
-		await new Promise((resolve, reject) => {
-			udp.once('error', reject);
-			udp.bind(port, () => {
-				udp.off('error', reject);
-				resolve();
+		this.opening.set(port, owner);
+		try {
+			await new Promise((resolve, reject) => {
+				udp.once('error', reject);
+				udp.bind(port, () => {
+					udp.off('error', reject);
+					resolve();
+				});
 			});
-		});
+		} catch (error) {
+			udp.close();
+			throw error;
+		} finally {
+			this.opening.delete(port);
+		}
 		const room = new Room(this, { port, token: crypto.randomBytes(16).toString('base64url'), owner, agent: ws, udp, listed });
 		this.rooms.set(port, room);
 		const closeRoom = () => {
@@ -430,7 +441,16 @@ export class Relay {
 		udp.on('message', (msg, rinfo) => room.fromUdp(msg, rinfo));
 		udp.on('error', (error) => this.log.warn(`relay: udp ${port}: ${error.message}`));
 
-		await room.probe(this.probeTimeoutMs);
+		if (ws.readyState !== ws.OPEN) {
+			closeRoom(); // gone before we listened
+			return;
+		}
+		try {
+			await room.probe(this.probeTimeoutMs);
+		} catch (error) {
+			closeRoom();
+			throw error;
+		}
 		if (ws.readyState !== ws.OPEN) {
 			return;
 		}

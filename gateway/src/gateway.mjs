@@ -108,7 +108,24 @@ export function parseServerList(packet) {
 }
 
 /**
- * The client's address for limits and logs. Behind a reverse proxy, pass
+ * One client, one address: an IPv4 address written as IPv6 is the same client,
+ * and of a real IPv6 address only the first half counts. Every home gets 2^64
+ * of them, so limits per whole address would limit nobody.
+ */
+export function clientKey(address) {
+	const ip = String(address).split('%')[0].toLowerCase();
+	const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(ip);
+	if (mapped || !net.isIPv6(ip)) {
+		return mapped ? mapped[1] : ip;
+	}
+	const [head, tail] = ip.split('::').map((part) => part.split(':').filter(Boolean));
+	const missing = tail ? 8 - head.length - tail.length - (ip.includes('.') ? 1 : 0) : 0;
+	const groups = [...head, ...Array(Math.max(0, missing)).fill('0'), ...tail ?? []];
+	return `${groups.slice(0, 4).map((group) => Number.parseInt(group, 16).toString(16)).join(':')}::/64`;
+}
+
+/**
+ * The client's address for limits and logs (see clientKey). Behind a reverse proxy, pass
  * trustProxy so the first X-Forwarded-For entry is used (only safe when the
  * proxy overwrites that header).
  */
@@ -116,10 +133,10 @@ export function clientAddressOf(req, trustProxy = false) {
 	if (trustProxy) {
 		const forwarded = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
 		if (net.isIP(forwarded)) {
-			return forwarded;
+			return clientKey(forwarded);
 		}
 	}
-	return req.socket.remoteAddress ?? '';
+	return clientKey(req.socket.remoteAddress ?? '');
 }
 
 /** Keeps the set of game servers currently listed by the master servers. */
@@ -328,12 +345,17 @@ export class Gateway {
 			return true;
 		}
 		this.authorize(target).then((address) => {
-			if (socket.destroyed) {
-				this.#release(client);
-				return;
+			let relayed = false;
+			if (!socket.destroyed) {
+				this.wss.handleUpgrade(req, socket, head, (ws) => {
+					relayed = true;
+					this.#relay(ws, client, target, address);
+				});
 			}
-			this.wss.handleUpgrade(req, socket, head, (ws) => this.#relay(ws, client, target, address));
-		}).catch((error) => {
+			if (!relayed) {
+				this.#release(client); // gone, or not a proper WebSocket request: ws has answered it
+			}
+		}, (error) => {
 			this.#release(client);
 			this.log.warn(`gateway: refused ${client} -> ${target.host}:${target.port} (${error.message})`);
 			reject('403 Forbidden');
@@ -364,6 +386,7 @@ export class Gateway {
 	}
 
 	#relay(ws, client, target, address) {
+		ws.on('error', () => {}); // also while closing: without a listener it would end the server
 		this.#remember(client, `${address}:${target.port}`);
 		const room = this.relay?.room(target.host, address, target.port) ?? null;
 		const udp = room ? null : dgram.createSocket('udp4');

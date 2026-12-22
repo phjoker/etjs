@@ -19,7 +19,7 @@ Every command below runs in a terminal (on a Mac: the Terminal app).
 
 ## 1. Install the tools
 
-You need git, Node.js 20 or newer, CMake, Ninja, Python 3 and zip.
+You need git, Node.js 22 or newer, CMake, Ninja, Python 3 and zip.
 
 **macOS** (with [Homebrew](https://brew.sh)):
 

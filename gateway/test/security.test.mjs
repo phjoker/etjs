@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import net from 'node:net';
 import test from 'node:test';
 import { validateTarget } from '../src/download-proxy.mjs';
-import { clientAddressOf, isPrivateIPv4, parseTarget, sameHostOrigin } from '../src/gateway.mjs';
+import { clientAddressOf, clientKey, Gateway, isPrivateIPv4, parseTarget, sameHostOrigin } from '../src/gateway.mjs';
+import { Relay } from '../src/relay.mjs';
 import { parseStatusResponse } from '../src/server-browser.mjs';
 import { isValidServerAddress, sanitizeName } from '../../web/public/args.js';
 
@@ -74,4 +77,78 @@ test('server addresses are plain host[:port]', () => {
 	for (const bad of ['1.2.3.4;quit', '1.2.3.4 +bind', '1.2.3.4:0', '1.2.3.4:65536', '256.1.1.1:27960', '', 'a"b', 'host:port', '-x.com', 'a..b']) {
 		assert.equal(isValidServerAddress(bad), false, bad);
 	}
+});
+
+test('one client cannot dodge the limits with other ways to write its address', () => {
+	assert.equal(clientKey('::ffff:9.9.9.9'), '9.9.9.9');
+	assert.equal(clientKey('9.9.9.9'), '9.9.9.9');
+	const home = clientKey('2001:db8:1:2:aaaa:bbbb:cccc:dddd');
+	assert.equal(home, '2001:db8:1:2::/64');
+	assert.equal(clientKey('2001:DB8:1:2::1'), home);
+	assert.equal(clientKey('2001:0db8:0001:0002::5'), home);
+	assert.notEqual(clientKey('2001:db8:1:3::1'), home);
+	assert.equal(clientKey('2001:db8::1'), '2001:db8:0:0::/64');
+	assert.equal(clientKey('::1'), '0:0:0:0::/64');
+	assert.equal(clientKey('64:ff9b::1.2.3.4'), '64:ff9b:0:0::/64');
+	assert.equal(clientKey(''), '');
+});
+
+/** Send a raw request, wait for the answer, and hang up. */
+function knock(port, lines, after = Buffer.alloc(0)) {
+	return new Promise((resolve) => {
+		const socket = net.connect(port, '127.0.0.1', () => socket.write(Buffer.concat([Buffer.from(`${lines.join('\r\n')}\r\n\r\n`), after])));
+		let answer = '';
+		socket.on('data', (data) => {
+			answer += data.toString('latin1');
+		});
+		socket.on('error', () => {});
+		socket.on('close', () => resolve(answer));
+		setTimeout(() => socket.destroy(), 300);
+	});
+}
+const asWebSocket = (port, path, key) => [`GET ${path} HTTP/1.1`, `Host: 127.0.0.1:${port}`, 'Connection: Upgrade', 'Upgrade: websocket',
+	'Sec-WebSocket-Version: 13', `Sec-WebSocket-Key: ${key}`];
+const KEY = 'AAAAAAAAAAAAAAAAAAAAAA==';
+const BROKEN_FRAME = Buffer.from([0xff, 0xff, 0xff, 0xff]);
+const quiet = { warn() {}, info() {} };
+
+async function listen(t, handler) {
+	const server = http.createServer();
+	t.after(() => {
+		handler.close();
+		server.close();
+		server.closeAllConnections();
+	});
+	server.on('upgrade', (req, socket, head) => handler.handleUpgrade(req, socket, head));
+	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+	return server;
+}
+
+test('the gateway gives a place back after a broken WebSocket request', async (t) => {
+	const gateway = new Gateway({ policy: 'any', allowPrivate: true, maxSocketsPerClient: 2, log: quiet });
+	const server = await listen(t, gateway);
+	const { port } = server.address();
+	const from = `Origin: http://127.0.0.1:${port}`;
+	for (let i = 0; i < 4; i++) {
+		assert.match(await knock(port, [...asWebSocket(port, '/udp/127.0.0.1/9', 'broken'), from]), /^HTTP\/1.1 400/);
+	}
+	assert.equal(gateway.total, 0);
+	assert.match(await knock(port, [...asWebSocket(port, '/udp/127.0.0.1/9', KEY), from], BROKEN_FRAME), /^HTTP\/1.1 101/);
+	assert.equal(gateway.total, 0);
+});
+
+test('the relay survives broken agents and counts rooms that are still opening', async (t) => {
+	const first = 41_000 + Math.floor(Math.random() * 15_000);
+	const relay = new Relay({ ports: [first, first + 5], publicHost: '127.0.0.1', maxRoomsPerClient: 2, probeTimeoutMs: 100, log: quiet });
+	await relay.start();
+	const server = await listen(t, relay);
+	const { port } = server.address();
+	assert.match(await knock(port, asWebSocket(port, '/host', KEY), BROKEN_FRAME), /^HTTP\/1.1 101/);
+	assert.equal(relay.rooms.size + relay.opening.size, 0);
+	// no game server behind them: every room is closed again
+	const answers = await Promise.all(Array.from({ length: 5 }, () => knock(port, asWebSocket(port, '/host', KEY))));
+	assert.equal(answers.filter((answer) => answer.startsWith('HTTP/1.1 101')).length, 2);
+	assert.equal(answers.filter((answer) => answer.startsWith('HTTP/1.1 429')).length, 3);
+	await new Promise((resolve) => setTimeout(resolve, 200));
+	assert.equal(relay.rooms.size + relay.opening.size, 0);
 });

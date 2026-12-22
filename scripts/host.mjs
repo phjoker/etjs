@@ -42,7 +42,7 @@ const STATE_DIR = path.join(ROOT, '.cache/host');
 const { values: opts } = parseArgs({
 	options: {
 		map: { type: 'string', default: 'oasis' },
-		name: { type: 'string', default: `${os.userInfo().username}'s game` },
+		name: { type: 'string', default: 'etjs game' },
 		players: { type: 'string', default: '12' },
 		port: { type: 'string', default: '27960' },
 		'web-port': { type: 'string', default: '8080' },
