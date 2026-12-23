@@ -53,6 +53,29 @@ a {
 	outline-offset: 3px;
 }
 
+/* the first stop of the Tab key; out of sight until then */
+.skip {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	z-index: 10;
+	padding: 12px 18px;
+	background: var(--night);
+}
+
+.skip:not(:focus) {
+	transform: translateY(-200%);
+}
+
+/* only for screen readers */
+.unseen {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
 [hidden] {
 	display: none !important;
 }

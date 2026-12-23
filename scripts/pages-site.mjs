@@ -21,6 +21,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'web/public');
 const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, '_site'));
 const PRELOAD = /(<link rel="preload" href=")[^"]*api\/servers"/;
+// the folder the site is served from: /etjs/, or a fork's own name
+const REPOSITORY = (process.env.GITHUB_REPOSITORY ?? 'patryk-hd/etjs').split('/')[1];
+const BASE = REPOSITORY.endsWith('.github.io') ? '/' : `/${REPOSITORY}/`;
 const SERVERS_ONLY = /[ \t]*<!-- servers -->\n[\s\S]*?<!-- \/servers -->\n/g;
 
 const relay = process.env.ETJS_RELAY_URL ? new URL(process.env.ETJS_RELAY_URL) : null;
@@ -63,7 +66,7 @@ const policy = [
 	"form-action 'self'",
 ].join('; ');
 
-const pages = ['index.html', 'room/index.html'];
+const pages = ['index.html', 'room/index.html', '404.html'];
 if (relay) {
 	pages.push('play/index.html');
 } else {
@@ -75,6 +78,9 @@ for (const page of pages) {
 	html = relay ? html.replace(PRELOAD, `$1${relay.origin}/api/servers"`) : html.replace(SERVERS_ONLY, '');
 	if (!relay && /<!-- \/?servers -->|api\/servers|"play\/"|data-stat=/.test(html)) {
 		throw new Error(`pages-site: ${page} still has something about public servers`);
+	}
+	if (page === '404.html') {
+		html = html.replaceAll(/((?:src|href)=")\//g, `$1${BASE}`);
 	}
 	if (!html.includes('<meta charset="utf-8">')) {
 		throw new Error(`pages-site: no <meta charset> in ${page} to put the policy after`);
@@ -102,7 +108,8 @@ for (const file of published.filter((name) => !isEngine(name) && /\.(html|css|js
 	const before = fs.readFileSync(path.join(OUT, file), 'utf8');
 	let text = before;
 	if (file.endsWith('.html')) {
-		text = text.replace(/((?:src|href)=")((?!https?:)[^"#?]+\.\w+)"/g, (all, start, link) => `${start}${versioned(link)}"`);
+		text = text.replace(/((?:src|href)=")((?!https?:)[^"#?]+\.\w+)"/g, (all, start, link) => `${start}${versioned(link)}"`)
+			.replace(/srcset="([^"]+)"/g, (all, list) => `srcset="${list.replace(/[^\s,]+\.\w+(?= )/g, versioned)}"`);
 	} else if (file.endsWith('.css')) {
 		text = text.replace(/url\("((?!data:)[^"]+)"\)/g, (all, link) => `url("${versioned(link)}")`);
 	} else if (file.endsWith('.webmanifest')) {

@@ -9,11 +9,13 @@ body {
 
 .hero {
 	min-height: min(58vw, 920px);
-	padding: 0 var(--pad) 6vw;
+	padding: 0 var(--pad) 2vw;
 	background: linear-gradient(0deg, var(--night) 0%, transparent 25%), url("front.webp") center top / cover;
 }
 
 .nav {
+	position: relative;
+	z-index: 2;
 	display: flex;
 	align-items: center;
 	gap: clamp(16px, 2.4vw, 34px);
@@ -29,7 +31,12 @@ body {
 	margin-right: auto;
 }
 
+.nav__links {
+	display: contents;
+}
+
 .nav a:not(.brand),
+.menu-button,
 .sound-chip {
 	padding: 8px 0;
 	color: var(--bone);
@@ -40,7 +47,15 @@ body {
 	white-space: nowrap;
 }
 
+.menu-button {
+	display: none;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
 .nav a:not(.brand):hover,
+.menu-button:hover,
 .sound-chip:hover,
 .sound-chip[aria-pressed="true"] {
 	color: var(--gold);
@@ -48,6 +63,7 @@ body {
 
 .sound-chip {
 	display: inline-flex;
+	min-width: 24px;
 	align-items: center;
 	gap: 8px;
 	border: 0;
@@ -135,6 +151,15 @@ body {
 	/* an outline would be cut off */
 	outline: 0;
 	box-shadow: 0 0 0 3px #fff inset;
+}
+
+.needs {
+	max-width: 355px;
+	margin: 18px 0 0;
+	color: var(--bone);
+	font-size: 15px;
+	text-align: left;
+	text-shadow: 0 1px 4px #000, 0 0 12px #000;
 }
 
 .order .out {
@@ -269,6 +294,28 @@ main {
 	left: 8px;
 	padding: 10px 20px;
 	background: rgb(23 23 16 / 0.93);
+	color: var(--bone);
+	font: 700 16px/1.1 var(--font-field);
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+/* pictures of the game itself: straight and in their own colours */
+.shot {
+	margin: 30px 0 0;
+	border: 1px solid #817455;
+	background: #302d23;
+}
+
+.shot img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.shot figcaption {
+	padding: 12px 18px;
+	border-top: 1px solid #817455;
 	color: var(--bone);
 	font: 700 16px/1.1 var(--font-field);
 	letter-spacing: 0.14em;
@@ -473,6 +520,13 @@ main {
 	width: 220px;
 }
 
+.duty--alone {
+	display: grid;
+	place-content: center;
+	min-height: 100vh;
+}
+
+.duty h1,
 .duty h2 {
 	margin: 16px 0 24px;
 	font-size: clamp(44px, 5vw, 77px);
@@ -511,7 +565,7 @@ main {
 	background: none;
 	cursor: pointer;
 	color: var(--bone);
-	font: 700 19px/1.1 var(--font-field);
+	font: 700 19px/26px var(--font-field);
 	letter-spacing: 0.045em;
 	text-decoration: none;
 	text-transform: uppercase;
@@ -540,12 +594,38 @@ main {
 }
 
 @media (max-width: 850px) {
-	.nav a:not(.brand) {
-		font-size: 16px;
+	.menu-button {
+		display: block;
+		margin-right: -8px;
+		padding: 12px 8px;
 	}
 
-	.nav a.nav__more {
+	.sound-chip {
+		padding: 12px;
+	}
+
+	.nav:not(.nav--open) .nav__links {
 		display: none;
+	}
+
+	.nav__links {
+		position: absolute;
+		inset: 100% 0 auto;
+		display: grid;
+		padding: 6px var(--pad) 14px;
+		border-bottom: 1px solid var(--gold-line);
+		background: var(--night);
+		box-shadow: 0 20px 30px rgb(0 0 0 / 0.6);
+		text-shadow: none;
+	}
+
+	.nav .nav__links a {
+		padding: 13px 0;
+		font-size: 21px;
+	}
+
+	.nav__links a + a {
+		border-top: 1px solid var(--line);
 	}
 
 	.split {
@@ -582,7 +662,7 @@ main {
 	}
 
 	.nav {
-		gap: 14px;
+		gap: 6px;
 		height: 60px;
 	}
 
@@ -593,7 +673,7 @@ main {
 
 	.hero {
 		padding-bottom: 30px;
-		background: linear-gradient(transparent 20%, rgb(20 19 16 / 0.86) 52%, var(--night) 85%), url("front.webp") 74% top / auto 420px no-repeat;
+		background: linear-gradient(transparent 20%, rgb(20 19 16 / 0.86) 52%, var(--night) 85%), url("front-small.webp") 74% top / auto 420px no-repeat;
 	}
 
 	.intro {
@@ -610,8 +690,17 @@ main {
 		font-size: min(12.5vw, 59px);
 	}
 
+	.duty {
+		background-image: linear-gradient(var(--night), rgb(21 18 15 / 0.79), var(--night)), url("front-small.webp");
+	}
+
 	.order {
 		margin: 9px auto;
+	}
+
+	.needs {
+		margin: 16px auto 0;
+		text-align: center;
 	}
 
 	.strip {
@@ -665,11 +754,13 @@ main {
 		padding: 18px;
 	}
 
-	.map figcaption {
+	.map figcaption,
+	.shot figcaption {
 		font-size: 13px;
 	}
 
 	.questions summary {
+		padding: 2px 0;
 		font-size: 19px;
 	}
 
@@ -680,8 +771,35 @@ main {
 	}
 }
 
-@media (max-width: 360px) {
-	.nav a[href="#briefing"] {
-		display: none;
+/* a phone held sideways: the way into the game stays on the screen */
+@media (max-height: 480px) and (min-width: 681px) {
+	.nav {
+		height: 54px;
+	}
+
+	.intro {
+		margin-top: 12px;
+	}
+
+	.intro .emblem {
+		width: 44%;
+	}
+
+	.intro h1 {
+		font-size: min(5vw, 46px);
+	}
+
+	.intro h1 span {
+		margin: 2% 0 3%;
+	}
+
+	.order {
+		margin: 6px 0;
+		padding: 9px 20px;
+		font-size: 21px;
+	}
+
+	.needs {
+		margin-top: 10px;
 	}
 }

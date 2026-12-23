@@ -1,5 +1,7 @@
 # Run etjs on your own computer
 
+[etjs](../README.md) · [Hosting and lag](HOSTING.md) · [Contribute](../CONTRIBUTING.md)
+
 **To play with friends you need none of this:** create a room on the
 [website](https://patryk-hd.github.io/etjs/room/) and send them the link. See
 [Host a match with the least lag](HOSTING.md) for the rest.
@@ -39,7 +41,7 @@ brew install cmake ninja node
 sudo apt update && sudo apt install -y git cmake ninja-build python3 zip curl
 ```
 
-Node.js from the distribution is often too old. Install version 20 or newer
+Node.js from the distribution is often too old. Install version 22 or newer
 from [nodejs.org](https://nodejs.org/en/download) (for example with nvm).
 
 Check the versions:
@@ -48,7 +50,7 @@ Check the versions:
 node --version && cmake --version && ninja --version
 ```
 
-`node` must print v20 or higher.
+`node` must print v22 or higher.
 
 ## 2. Install the Emscripten SDK
 

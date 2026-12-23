@@ -1,0 +1,41 @@
+name: Something doesn't work
+description: The game, a room or the website did something wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Everyone can read this. Please leave out room links and internet addresses.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Copy the text of any error.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and computer
+      placeholder: e.g. Chrome 143 on Windows 11, laptop with an Intel graphics card
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Were you in a room?
+      options:
+        - As the host
+        - As a guest
+        - No, it was the website
+        - No, I was building etjs
+  - type: input
+    id: match
+    attributes:
+      label: The match
+      description: How many players, on which map, at home or over the internet?
+      placeholder: e.g. 2v2 on Siwa Oasis, over the internet
+  - type: textarea
+    id: report
+    attributes:
+      label: Match report (for lag)
+      description: The host finds it under Room, then Save report. It has soldier names in it.

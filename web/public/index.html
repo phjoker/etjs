@@ -11,38 +11,50 @@
 <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://patryk-hd.github.io/etjs/">
+<meta property="og:site_name" content="etjs">
+<meta property="og:url" content="https://patryk-hd.github.io/etjs/">
 <meta property="og:title" content="Enemy Territory in your browser">
 <meta property="og:description" content="1v1 to 6v6 with friends, straight from the browser. Free, no install, no account.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://patryk-hd.github.io/etjs/assets/social.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="The ET emblem next to a soldier in front of a burning village. Enemy Territory in your browser, 1v1 to 6v6 with friends.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/BarlowCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="assets/front.webp" as="image">
+<link rel="preload" href="assets/front.webp" as="image" media="(min-width: 681px)">
+<link rel="preload" href="assets/front-small.webp" as="image" media="(max-width: 680px)">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/home.css">
 </head>
 <body>
+<a class="skip" href="#briefing">Skip to the content</a>
 
 <header class="hero" id="top">
 	<nav class="nav" aria-label="Main">
 		<a class="brand" href="#top"><img src="assets/wordmark.svg" alt="etjs" width="69" height="37"></a>
-		<a href="#briefing">How to play</a>
-		<a href="#classes">Classes</a>
-		<a href="#maps">Maps</a>
-		<a class="nav__more" href="#hosting">Hosting</a>
-		<a class="nav__more" href="#fair-play">Fair play</a>
-		<a class="nav__more" href="https://github.com/patryk-hd/etjs">GitHub <i class="out" aria-hidden="true"></i></a>
+		<div class="nav__links" id="menu">
+			<a href="#briefing">How to play</a>
+			<a href="#classes">Classes</a>
+			<a href="#maps">Maps</a>
+			<a href="#hosting">Hosting</a>
+			<a href="#fair-play">Fair play</a>
+			<a href="https://github.com/patryk-hd/etjs">GitHub <i class="out" aria-hidden="true"></i></a>
+		</div>
 		<button type="button" class="sound-chip" id="site-sound" aria-pressed="false">
 			<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
 			<span data-label>Sound off</span>
 		</button>
+		<button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button>
 	</nav>
 	<div class="intro">
 		<img class="emblem" src="assets/logo.svg" alt="" width="700" height="320">
 		<h1>Enemy Territory <span>in your browser</span></h1>
 		<a class="btn order" href="room/">Create a room</a>
-		<a class="btn btn--ghost order" href="#classes">Class briefing</a>
+		<a class="btn btn--ghost order" href="#briefing">How to play</a>
 		<a class="btn btn--ghost order" href="https://github.com/patryk-hd/etjs">GitHub <i class="out" aria-hidden="true"></i></a>
+		<p class="needs">Free. No install, no account. Best on a computer with Chrome or Edge.</p>
 	</div>
 </header>
 
@@ -54,22 +66,29 @@
 			<p class="overline">01 &nbsp;/&nbsp; Field orders</p>
 			<h2>How to play</h2>
 			<ol class="steps">
-				<li><h3>Create a room</h3>Choose 1v1 to 6v6 and one of the six original maps. The match runs in your own browser tab, so there is nothing to install or rent.</li>
-				<li><h3>Send the link</h3>Your friends open it, pick a name and connect straight to you. On the first visit you accept the game's license, and the browser downloads its files once (about 230&nbsp;MB).</li>
+				<li><h3>Create a room</h3>Choose 1v1 to 6v6 and one of the six original maps. The match runs in your own browser tab, so there is nothing to install and no server to rent.</li>
+				<li><h3>Send the link</h3>Your friends open it, pick a name and connect straight to you. On the first visit you accept the game's license, and the browser downloads its files once (228&nbsp;MB).</li>
 				<li><h3>Deploy</h3>Press L to choose your team and class, then F3 when you are ready. Both teams attack once, and the faster attack wins.</li>
 			</ol>
 			<a class="btn order" href="room/">Create a room</a>
 		</div>
-		<figure class="map"><img src="assets/map.webp" alt="Illustrated campaign route across North Africa" width="1100" height="825" loading="lazy"><figcaption>North Africa &nbsp;/&nbsp; Campaign map</figcaption></figure>
+		<figure class="map"><img src="assets/map.webp" srcset="assets/map-small.webp 720w, assets/map.webp 1100w" sizes="(max-width: 850px) min(88vw, 540px), 550px" alt="Illustrated campaign route across North Africa" width="1100" height="825" loading="lazy"><figcaption>North Africa &nbsp;/&nbsp; Campaign map</figcaption></figure>
+	</section>
+
+	<section class="section" id="in-the-game">
+		<p class="overline">02 &nbsp;/&nbsp; Field report</p>
+		<h2>The real game, in a tab</h2>
+		<p>The game of 2003 on the ET: Legacy engine, with its maps, weapons and classes. This is a 2v2 in a room, with the players placed for the picture.</p>
+		<figure class="shot"><img src="assets/shots/firefight.webp" srcset="assets/shots/firefight-small.webp 800w, assets/shots/firefight.webp 1600w" sizes="(max-width: 1340px) 88vw, 1180px" alt="First-person view of a firefight in front of the temple on Siwa Oasis: the player fires a Thompson next to a medic, at two German soldiers between the columns. Compass, health and ammunition are on the screen." width="1600" height="900" loading="lazy"><figcaption>Siwa Oasis &nbsp;/&nbsp; Screenshot</figcaption></figure>
 	</section>
 
 	<section class="section classes" id="classes">
 		<div class="brief">
-			<p class="overline">02 &nbsp;/&nbsp; Class briefing</p>
+			<p class="overline">03 &nbsp;/&nbsp; Class briefing</p>
 			<h2>Pick your class</h2>
 			<p>Escort the tank, breach the defences and get the gold out. Every class has a job to do.</p>
 		</div>
-		<img class="squad" src="assets/squad.webp" alt="" width="1580" height="790" loading="lazy">
+		<img class="squad" src="assets/squad.webp" srcset="assets/squad-small.webp 800w, assets/squad.webp 1580w" sizes="(max-width: 680px) 94vw, min(67vw, 790px)" alt="" width="1580" height="790" loading="lazy">
 		<div class="picker">
 			<div class="picker__classes" role="group" aria-label="Choose a class">
 				<button type="button" aria-pressed="false" data-title="Clear the route" data-text="Use heavy weapons to cover your squad as they cross open ground."><img src="assets/classes/soldier.svg" alt="" width="44" height="44">Soldier</button>
@@ -83,7 +102,7 @@
 	</section>
 
 	<section class="section" id="maps">
-		<p class="overline">03 &nbsp;/&nbsp; Battlefields</p>
+		<p class="overline">04 &nbsp;/&nbsp; Battlefields</p>
 		<h2>Six original maps</h2>
 		<p>Select a map to see the mission. In Stopwatch, both teams get to attack.</p>
 		<div class="picker">
@@ -102,7 +121,7 @@
 
 	<section class="section split split--top" id="hosting">
 		<div>
-			<p class="overline">04 &nbsp;/&nbsp; Hosting</p>
+			<p class="overline">05 &nbsp;/&nbsp; Hosting</p>
 			<h2>Who should host?</h2>
 			<p>Everyone connects to the player who creates the room, so the host decides how smooth the match is for all of you. Pick the player with:</p>
 			<ol class="steps">
@@ -130,9 +149,10 @@
 
 	<section class="section split split--top" id="controls">
 		<div>
-			<p class="overline">05 &nbsp;/&nbsp; Match controls</p>
+			<p class="overline">06 &nbsp;/&nbsp; Match controls</p>
 			<h2>Run it like a clan war</h2>
 			<p>Ready-up, votes, pauses and swaps come from ET: Legacy's competition rules. The Room button above the game has them too, so nobody needs to learn commands.</p>
+			<figure class="shot"><img src="assets/shots/room-panel.webp" alt="A paused match. On the left a menu with Enter the game, Copy invite link, Players and room, and Game menu. On the right the Room panel with four players, votes, the next match and the referee buttons." width="1000" height="900" loading="lazy"><figcaption>The Room panel &nbsp;/&nbsp; Screenshot</figcaption></figure>
 		</div>
 		<dl class="keys">
 			<div><dt>F3</dt><dd>Ready. The countdown starts when every player is. F4 takes it back.</dd></div>
@@ -144,7 +164,7 @@
 
 	<section class="section split split--top" id="fair-play">
 		<div>
-			<p class="overline">06 &nbsp;/&nbsp; Fair play</p>
+			<p class="overline">07 &nbsp;/&nbsp; Fair play</p>
 			<h2>Same rules for everyone</h2>
 			<p>etjs only runs game code built from ET: Legacy's source. Downloaded files supply maps, models and sounds; code inside them never runs in your browser.</p>
 			<p>ET: Legacy's competition settings check every player's files and graphics settings, the same way on every side.</p>
@@ -177,7 +197,7 @@
 		<button type="button" data-report>Report a problem</button>
 	</nav>
 	<p>etjs is an independent, open-source community project under GPL-3.0, built on <a href="https://www.etlegacy.com">ET: Legacy</a> and the Wolfenstein: Enemy Territory GPL source code. It is not affiliated with or endorsed by id Software, ZeniMax Media, Bethesda, Microsoft, Splash Damage or the ET: Legacy team. Wolfenstein and Enemy Territory are trademarks of their respective owners.</p>
-	<p>The pictures on this page are illustrations made for etjs, not scenes from the game.</p>
+	<p>The two pictures marked as screenshots were taken in etjs and show id Software's game art. Everything else is an illustration made for etjs, not a scene from the game.</p>
 </footer>
 
 <script type="module" src="assets/home.js"></script>

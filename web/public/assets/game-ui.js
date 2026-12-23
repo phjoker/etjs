@@ -304,6 +304,9 @@ export function log(line) {
 export function showError(message) {
 	$('loading').hidden = false;
 	$('status').textContent = message;
+	if ($('said')) {
+		$('said').textContent = message;
+	}
 	$('status').classList.add('error');
 }
 

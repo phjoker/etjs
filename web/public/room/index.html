@@ -5,16 +5,21 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Room · etjs</title>
-<meta name="description" content="Play Enemy Territory with friends, 1v1 to 6v6, straight from your browsers. Free, no install, no server.">
+<meta name="description" content="Play Enemy Territory with friends, 1v1 to 6v6, straight from your browsers. Free, no install, no account.">
 <meta name="theme-color" content="#141310">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="manifest" href="../manifest.webmanifest">
+<!-- no canonical or og:url here: apps that share those instead of the address would lose the room's code -->
+<meta property="og:site_name" content="etjs">
 <meta property="og:title" content="Join my Enemy Territory room">
 <meta property="og:description" content="1v1 to 6v6 with friends, straight from the browser. Free, no install, no account.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://patryk-hd.github.io/etjs/assets/social.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="The ET emblem next to a soldier in front of a burning village. Enemy Territory in your browser, 1v1 to 6v6 with friends.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="../assets/fonts/BarlowCondensed-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="../assets/site.css">
@@ -75,15 +80,15 @@
 	</div>
 </div>
 
-<div class="refused" id="lost" role="alertdialog" aria-labelledby="lost-title" hidden>
+<div class="refused" id="lost" role="alertdialog" aria-labelledby="lost-title" aria-describedby="lost-text" hidden>
 	<div class="panel refused__card">
 		<h2 id="lost-title"></h2>
 		<p id="lost-text"></p>
-		<div class="refused__actions"><a href="./" id="lost-new" hidden>Create your own room</a><button type="button" class="report-link" data-report>Report a problem</button></div>
+		<div class="refused__actions"><button type="button" class="btn btn--small" id="lost-reload" hidden>Reload the page</button><a href="./" id="lost-new" hidden>Create your own room</a><button type="button" class="report-link" data-report>Report a problem</button></div>
 	</div>
 </div>
 
-<div class="refused" id="left" role="alertdialog" aria-labelledby="left-title" hidden>
+<div class="refused" id="left" role="alertdialog" aria-labelledby="left-title" aria-describedby="left-text" hidden>
 	<div class="panel refused__card">
 		<h2 id="left-title">Your friends are still playing</h2>
 		<p id="left-text"></p>
@@ -107,6 +112,7 @@
 		<p class="overline">Private match · Stopwatch</p>
 		<h1 id="title">Create a room</h1>
 		<p class="notice" id="notice" role="status" hidden></p>
+		<noscript><p class="notice">The game needs JavaScript. Allow it for this site, then reload the page.</p></noscript>
 		<p class="sub" id="sub">Choose a match, then send the link to your friends.</p>
 
 		<section class="room-info" id="room-info" aria-live="polite" hidden>
@@ -144,8 +150,9 @@
 		<div class="deploy-row">
 			<button class="btn" id="go" type="submit">Deploy</button>
 			<div class="loading" id="loading" hidden>
-				<div class="bar"><i id="bar"></i></div>
+				<div class="bar" aria-hidden="true"><i id="bar"></i></div>
 				<div id="status"></div>
+				<div class="unseen" id="said" role="status"></div>
 				<button type="button" class="report-link" data-report>Report this problem</button>
 			</div>
 		</div>
@@ -172,6 +179,18 @@
 		</details>
 
 		<label class="picture">Picture <select id="picture"></select> <small>“Fastest” helps on older computers.</small></label>
+
+		<details class="advice for-keys" id="config">
+			<summary>Your own config (.cfg)</summary>
+			<p>Bring your binds, scripts, sensitivity, crosshair and HUD settings from the desktop game. Choose your <b>autoexec.cfg</b> together with any files it uses. They stay in this browser and run each time the game starts, so they win over what you change in the game's menu.</p>
+			<input type="file" id="config-file" accept=".cfg,.txt" multiple hidden>
+			<div class="advice__buttons">
+				<button type="button" class="btn btn--small" id="config-load">Load my config</button>
+				<button type="button" class="btn btn--small btn--ghost" id="config-save">Save my config</button>
+				<button type="button" class="btn btn--small btn--ghost" id="config-remove" hidden>Remove</button>
+			</div>
+			<div id="config-result" role="status"></div>
+		</details>
 
 		<label class="picture for-touch">Aim speed <input type="range" class="aim-speed" min="1" max="10" step="0.5"></label>
 

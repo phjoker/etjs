@@ -7,6 +7,7 @@ import { isValidPassword, isValidServerAddress, sanitizeName } from './args.js';
 import { findGameFiles, loadGameFiles } from './game-files.js';
 import { preferFastCard, renderSize } from './graphics.js';
 import { createPacer } from './pace.js';
+import { installConfigs } from './player-config.js';
 import { gatewayUrl, serverUrl } from './site.js';
 import { createSound } from './sound.js';
 import { isTouch, stageSize } from './stage.js';
@@ -167,6 +168,8 @@ function routeSocketsThroughGateway(Module, gateway) {
  * @param {(Module: object) => Promise<void>} [options.transport] carries the packets instead of the gateway (rooms/)
  * @param {(packs: [string, Uint8Array][], engineFiles: [string, Uint8Array][]) => void} [options.onFiles] all files are
  *   here; copy what you need before returning, the engine takes them over
+ * @param {{ name: string, text: string }[]} [options.configs] the player's own .cfg files (player-config.js); [] takes
+ *   back those of the last time
  * @param {string} [options.picture] 'auto', 'sharp' or 'fast' (graphics.js)
  * @param {boolean} [options.muted] start with sound off (see Module.etjsSetMuted)
  * @param {(text: string) => void} [options.onStatus]
@@ -245,6 +248,9 @@ export async function startETJS(options) {
 	const syncer = createSyncer(FS);
 	await syncer.load();
 	removeStaleLibraries(FS, '/home');
+	if (options.configs) {
+		installConfigs(FS, options.configs);
+	}
 	// saving takes time away from the game: wait for a moment without play
 	setInterval(() => {
 		if (!document.pointerLockElement && !(isTouch && Module._Sys_EmscriptenScreen() === 0)) {

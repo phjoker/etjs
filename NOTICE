@@ -41,11 +41,15 @@ Font (web/public/assets/fonts/, unmodified)
   (https://github.com/jpt/barlow). SIL Open Font License 1.1
   (BarlowCondensed-OFL.txt).
 
-Pictures (web/public/assets/, docs/banner.jpg)
+Pictures (web/public/assets/, docs/)
 
 The emblem, the icons and the class symbols were drawn for etjs. front.webp,
-map.webp and squad.webp are AI-generated illustrations. None of them comes from
-the game.
+map.webp and squad.webp (and their small versions, social.jpg and
+docs/banner.jpg) are AI-generated illustrations. None of them comes from the game.
+
+The screenshots in web/public/assets/shots/ were taken in etjs. The game art in
+them belongs to id Software and is shown only to say what etjs is. It is not
+covered by etjs's license.
 
 Third-party software
 

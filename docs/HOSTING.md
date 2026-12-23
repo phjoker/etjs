@@ -1,5 +1,7 @@
 # Host a match with the least lag
 
+[etjs](../README.md) · [Run it yourself](GETTING-STARTED.md) · [Contribute](../CONTRIBUTING.md)
+
 In etjs a match runs in the browser of the player who creates the room. Everyone
 else connects straight to them. There is no server in between, so two things
 decide how the match feels: **who hosts**, and **each player's own connection**.
@@ -176,6 +178,22 @@ between rounds.
 
 **The host doesn't need a vote** for the next map and the team size: use the Room
 button.
+
+## Your own config
+
+On a computer, open **Your own config (.cfg)** on the room page and choose your `autoexec.cfg`
+together with the files it uses (`exec`). `autoexec_medic.cfg`, `autoexec_axis.cfg` and the like
+run when you change class or team, as in the desktop game.
+
+- The files stay in your browser. They run each time the game starts, so they win over changes in
+  the game's menu.
+- **Left out:** window size, full screen, sound output, frame rate limits, network and server
+  settings, and commands such as `connect`. The page lists them.
+- **The competition rules still apply.** They set some values themselves, for example a field of
+  view above 130. The page tells you which.
+- Settings that only ETPro or another mod knows do nothing.
+- **Save my config** gives you your current settings as a file, for another computer. **Remove**
+  brings back the settings from before you loaded a config.
 
 ## The host is the referee
 

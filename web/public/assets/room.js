@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { prepareFiles, sanitizeName, startETJS } from '../etjs.js';
 import { findGameFiles } from '../game-files.js';
 import { graphicsCard, graphicsName, PICTURES } from '../graphics.js';
+import { decode, keepConfigs, keptConfigs, MAX_SIZE, readConfigs, savedConfig } from '../player-config.js';
 import { findFormat, findMap, FORMATS, MAPS, VOTES } from '../rooms/formats.js';
 import { joinRoom } from '../rooms/guest.js';
 import { openRoom } from '../rooms/host.js';
@@ -227,6 +228,7 @@ function onLeave(reason) {
 		window.etl.etjsPause(true);
 		$('left').hidden = false;
 		showLeft();
+		$('left-back').focus();
 	} else {
 		closeRoom(whyLeft(reason));
 	}
@@ -360,6 +362,82 @@ for (const slider of aimSliders) {
 	});
 }
 
+// ---------------------------------------------------------------- the player's own config
+
+function tellConfig(...lines) {
+	$('config-result').replaceChildren(...lines.filter(Boolean).map((text) => {
+		const line = document.createElement('p');
+		line.textContent = text;
+		return line;
+	}));
+}
+function showConfig() {
+	const files = keptConfigs();
+	$('config-remove').hidden = files.length === 0;
+	if (!files.length) {
+		tellConfig();
+		return;
+	}
+	const { commands, leftOut, missing, outside } = readConfigs(files);
+	tellConfig(
+		`Loaded: ${files.map(({ name }) => name).join(', ')} (${commands} ${commands === 1 ? 'command' : 'commands'}).`,
+		missing.length && `Not found: ${missing.join(', ')}. Your config uses ${missing.length === 1 ? 'it' : 'them'}: choose all files together.`,
+		outside.length && `The match rules will change: ${outside.map(({ name, value, allowed }) => `${name} ${value} (allowed: ${allowed})`).join(', ')}.`,
+		leftOut.length && leftOut.length <= 12 && `Left out, because the browser or the room decides: ${leftOut.join(', ')}.`,
+	);
+	if (leftOut.length > 12) { // a whole etconfig.cfg
+		const list = document.createElement('details');
+		const title = document.createElement('summary');
+		title.textContent = `${leftOut.length} left out, because the browser or the room decides`;
+		const names = document.createElement('p');
+		names.textContent = leftOut.join(', ');
+		list.append(title, names);
+		$('config-result').append(list);
+	}
+}
+$('config-load').addEventListener('click', () => $('config-file').click());
+$('config-file').addEventListener('change', async () => {
+	const chosen = [...$('config-file').files];
+	$('config-file').value = ''; // so the same file can be chosen again after a change
+	if (!chosen.length) {
+		return;
+	}
+	try {
+		if (chosen.some(({ size }) => size > MAX_SIZE)) {
+			throw new Error('That file is too big for a config: 100 KB at most.');
+		}
+		const files = await Promise.all(chosen.map(async (file) => ({ name: file.name, text: decode(await file.arrayBuffer()) })));
+		if (!readConfigs(files).commands) {
+			throw new Error('There are no binds or settings in that file.');
+		}
+		keepConfigs(files);
+		showConfig();
+	} catch (error) {
+		showConfig();
+		tellConfig(error.message, keptConfigs().length && 'The config from before is still loaded.');
+	}
+});
+$('config-remove').addEventListener('click', () => {
+	keepConfigs([]);
+	showConfig();
+	tellConfig('Removed. Your settings from before it come back when the game starts.');
+	$('config-load').focus();
+});
+$('config-save').addEventListener('click', async () => {
+	// players share their configs: without passwords
+	const text = (await savedConfig())?.replace(/^set[asu]? \S*password .*\n?/gim, '');
+	if (!text) {
+		tellConfig('Nothing to save yet: play once, then your settings are here.');
+		return;
+	}
+	const link = document.createElement('a');
+	link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+	link.download = 'etjs-config.cfg';
+	link.click();
+	setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+});
+showConfig();
+
 // ---------------------------------------------------------------- hosting
 
 const match = { map: findMap(before.map).id, format: findFormat(before.format).id };
@@ -449,7 +527,7 @@ async function host(name) {
 		onFailed: (reason) => {
 			serverStopped = true;
 			$('left').hidden = true;
-			showLost('The game server stopped', `Reload the page to open the room again. (${reason})`);
+			showLost('The game server stopped', `Reload the page to open the room again. (${reason})`, { canReload: true });
 		},
 		onLog: (line) => log(`[server] ${line}`),
 	});
@@ -510,15 +588,20 @@ let session = '';
 let connected = false;
 let crashed = false;
 
-function showLost(title, text, canCreate = false) {
+function showLost(title, text, { canCreate = false, canReload = false } = {}) {
 	if (document.pointerLockElement) {
 		document.exitPointerLock();
 	}
 	$('lost-title').textContent = title;
 	$('lost-text').textContent = text;
 	$('lost-new').hidden = !canCreate;
+	$('lost-reload').hidden = !canReload;
 	$('lost').hidden = false;
+	if (canReload || canCreate) {
+		$(canReload ? 'lost-reload' : 'lost-new').focus();
+	}
 }
+$('lost-reload').addEventListener('click', () => location.reload());
 
 /** How far away the host is: the group can still pick a better one. */
 async function showPing() {
@@ -545,7 +628,7 @@ function onState(state) {
 		if (left) {
 			window.etl?.etjsPause?.(true); // the page loads again when the host is back
 		}
-		showLost({ closed: 'The host left the room', removed: 'You are out of the room' }[state] ?? 'Connection to the host lost', STATES[state], left);
+		showLost({ closed: 'The host left the room', removed: 'You are out of the room' }[state] ?? 'Connection to the host lost', STATES[state], { canCreate: left });
 	}
 }
 
@@ -639,6 +722,7 @@ $('enlist').addEventListener('submit', async (event) => {
 	$('go').disabled = true;
 	$('loading').hidden = false;
 	$('status').classList.remove('error');
+	let saidQuarter = 0; // for screen readers
 	try {
 		if (!gameFiles) {
 			await checkGameFiles(); // the check at page load failed or is still running
@@ -655,10 +739,19 @@ $('enlist').addEventListener('submit', async (event) => {
 			connect: `${HOST_ADDRESS}:${PORT}`,
 			muted: isMuted(),
 			picture: $('picture').value,
+			configs: isTouch ? undefined : keptConfigs(),
 			onStatus: (text) => {
 				$('status').textContent = text;
+				if (!/\d/.test(text)) {
+					$('said').textContent = text; // the megabytes would talk without end
+				}
 			},
 			onProgress: (fraction) => {
+				const quarter = Math.floor(fraction * 4) * 25;
+				if (quarter > saidQuarter && quarter < 100) {
+					saidQuarter = quarter;
+					$('said').textContent = `Game files: ${quarter}%`;
+				}
 				$('bar').style.width = `${Math.round(Math.min(1, fraction) * 100)}%`;
 			},
 			onLog: (line) => {
@@ -668,7 +761,7 @@ $('enlist').addEventListener('submit', async (event) => {
 			onLeave,
 			onCrash: (reason) => {
 				crashed = true;
-				showLost('The game crashed', `Reload the page to get back into the match. (${reason})`);
+				showLost('The game crashed', `Reload the page to get back into the match. (${reason})`, { canReload: true });
 			},
 			...options,
 		});
