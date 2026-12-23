@@ -9,7 +9,7 @@
 //
 // Encryption: ECDH on P-256 with a throwaway key, HKDF-SHA-256, AES-256-GCM.
 
-import { publicKey as signingKey, sha256, sign, toHex } from './schnorr.js';
+import { createSigner, sha256, toHex } from './schnorr.js';
 
 const KIND = 4284; // 1000 to 9999: relays keep these, unlike the messages of rooms
 const VERSION = 1;
@@ -128,10 +128,10 @@ export const topicOf = async (address) => toHex(await sha256(encoder.encode(`etj
  * @returns {Promise<{ kept: string[], refused: string[] }>} once each has answered, or didn't in time
  */
 export async function post({ address, relays, content, onKept = () => {}, timeout = 10_000 }) {
-	const secret = crypto.getRandomValues(new Uint8Array(32));
+	const signer = createSigner(crypto.getRandomValues(new Uint8Array(32)));
 	const now = Math.floor(Date.now() / 1000);
 	const event = {
-		pubkey: toHex(signingKey(secret)),
+		pubkey: toHex(signer.publicKey),
 		created_at: now,
 		kind: KIND,
 		tags: [['t', await topicOf(address)], ['expiration', String(now + KEPT_DAYS * 86_400)]],
@@ -139,7 +139,7 @@ export async function post({ address, relays, content, onKept = () => {}, timeou
 	};
 	const hash = await sha256(encoder.encode(JSON.stringify([0, event.pubkey, event.created_at, event.kind, event.tags, event.content])));
 	const id = toHex(hash);
-	const text = JSON.stringify(['EVENT', { ...event, id, sig: toHex(await sign(hash, secret)) }]);
+	const text = JSON.stringify(['EVENT', { ...event, id, sig: toHex(await signer.sign(hash)) }]);
 	const kept = [];
 	const refused = [];
 	await Promise.all(relays.map((relay) => new Promise((resolve) => {

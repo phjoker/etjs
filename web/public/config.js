@@ -19,7 +19,7 @@ export const config = {
 			'wss://relay.primal.net',
 			'wss://nostr.mom',
 			'wss://relay.snort.social',
-			'wss://offchain.pub',
+			'wss://nostr.data.haus',
 			'wss://nostr.bitcoiner.social',
 		],
 		// WebRTC: tell players their public address. Players behind strict

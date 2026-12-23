@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { describeCard, fitPixels } from '../../web/public/graphics.js';
-import { FORMATS, HOST_COMMANDS, MAPS, VOTES, matchCommands, matchFromLog, parsePlayers, playerCommand, refusalFromLog, serverArgs } from '../../web/public/rooms/formats.js';
+import { FORMATS, HOST_COMMANDS, MAPS, VOTES, matchCommands, parseMatch, parsePlayers, playerCommand, refusalFromLog, serverArgs } from '../../web/public/rooms/formats.js';
+import { createIdentity, isGenuineOffer } from '../../web/public/rooms/identity.js';
+import { createLimiter } from '../../web/public/rooms/limits.js';
 import { connectSocket, playerAddress } from '../../web/public/rooms/packets.js';
-import { fromHex, publicKey, sign, toHex } from '../../web/public/rooms/schnorr.js';
+import { createSigner, fromHex, toHex } from '../../web/public/rooms/schnorr.js';
 import { codeFromHash, newCode, openSecret } from '../../web/public/rooms/secret.js';
 
 // from BIP-340's test-vectors.csv
@@ -22,8 +24,52 @@ const VECTORS = [
 
 test('signatures match the BIP-340 test vectors', async () => {
 	for (const [secret, pub, random, message, signature] of VECTORS) {
-		assert.equal(toHex(publicKey(fromHex(secret))), pub);
-		assert.equal(toHex(await sign(fromHex(message), fromHex(secret), fromHex(random))), signature);
+		const signer = createSigner(fromHex(secret));
+		assert.equal(toHex(signer.publicKey), pub);
+		assert.equal(toHex(await signer.sign(fromHex(message), fromHex(random))), signature);
+	}
+	assert.throws(() => createSigner(new Uint8Array(32)));
+});
+
+test('only the owner of an id can make an offer for it', async () => {
+	const [owner, thief] = [await createIdentity(), await createIdentity()];
+	const offer = await owner.signOffer('0123456789abcdef', 'v=0 owner');
+	assert.ok(await isGenuineOffer(offer));
+	assert.ok(!await isGenuineOffer({ ...offer, sdp: 'v=0 thief' }));
+	assert.ok(!await isGenuineOffer({ ...offer, attempt: 'fedcba9876543210' }));
+	assert.ok(!await isGenuineOffer({ ...await thief.signOffer('0123456789abcdef', 'v=0 thief'), id: owner.id }));
+	assert.ok(!await isGenuineOffer({ ...offer, key: `04${'0'.repeat(128)}` }));
+	// what pages before 2026-12-22 sent
+	assert.ok(!await isGenuineOffer({ id: '0123456789abcdef', attempt: '0123456789abcdef', sdp: 'v=0' }));
+	for (const bad of [undefined, 'x', [], {}, { ...offer, id: [offer.id] }, { ...offer, proof: '' }, { ...offer, id: 'x' }]) {
+		assert.ok(!await isGenuineOffer(bad));
+	}
+});
+
+test('a reload keeps the same guest, a damaged memory makes a new one', async () => {
+	const first = await createIdentity();
+	const again = await createIdentity(JSON.parse(JSON.stringify(first.saved)));
+	assert.equal(again.id, first.id);
+	assert.ok(await isGenuineOffer(await again.signOffer('0123456789abcdef', 'v=0')));
+	for (const damaged of ['x', {}, { ...first.saved, d: 'AAAA' }]) {
+		assert.notEqual((await createIdentity(damaged)).id, first.id);
+	}
+});
+
+test('a flood of packets is cut, a game is not', () => {
+	let time = 0;
+	const mayPass = createLimiter(() => time);
+	let passed = 0;
+	for (; time < 10_000; time++) { // 10 000 a second
+		for (let i = 0; i < 10; i++) {
+			passed += mayPass();
+		}
+	}
+	assert.ok(passed < 6700, String(passed));
+	const player = createLimiter(() => time);
+	for (let i = 0; i < 2000; i++) { // 125 a second, a second's worth at once
+		time += i % 125 ? 0 : 1000;
+		assert.ok(player());
 	}
 });
 
@@ -78,12 +124,12 @@ test('only known maps and formats reach the server', () => {
 	assert.ok(!serverArgs(evil).some((arg) => arg.includes(';')));
 });
 
-test('a vote that changes the match is seen in the server log', () => {
-	assert.deepEqual(matchFromLog('\x1b[0m   39625 Server: oasis\n'), { map: 'oasis' });
-	assert.deepEqual(matchFromLog('    175 Config name is: ^1etjs ^7rooms ^22on2'), { format: '2v2' });
-	assert.deepEqual(matchFromLog('   39625 say: Guest: Server: oasis'), {});
-	assert.deepEqual(matchFromLog('say: Guest: Config name is: etjs rooms 6on6'), {});
-	assert.deepEqual(matchFromLog('Server: /etc/passwd'), {});
+test('the match is read from the server, if this page knows it', () => {
+	assert.deepEqual(parseMatch('match oasis etjs2\n0 10.1.1.1 1 0 x'), { map: 'oasis', format: '2v2' });
+	assert.deepEqual(parseMatch('match oasis defaultpublic\n'), { map: 'oasis' });
+	for (const other of ['', 'match nomap', 'match /etc/passwd x', '0 10.1.1.1 1 0 x\nmatch oasis etjs2']) {
+		assert.deepEqual(parseMatch(other), {});
+	}
 });
 
 test('every map can be voted for', () => {
@@ -128,7 +174,7 @@ test('the host is the referee of their own server', () => {
 });
 
 test('the list of players survives any name', () => {
-	const text = '0 10.1.1.1 1 0 ^1Host\n3 10.1.1.12 3 1 2 10.1.1.1 1 0 x\nnonsense\n';
+	const text = 'match oasis etjs2\n0 10.1.1.1 1 0 ^1Host\n3 10.1.1.12 3 1 2 10.1.1.1 1 0 x\nnonsense\n';
 	assert.deepEqual(parsePlayers(text), [
 		{ slot: 0, address: '10.1.1.1', team: 'axis', muted: false, name: 'Host' },
 		{ slot: 3, address: '10.1.1.12', team: 'spectator', muted: true, name: '2 10.1.1.1 1 0 x' },

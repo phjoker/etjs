@@ -175,6 +175,7 @@ function routeSocketsThroughGateway(Module, gateway) {
  * @param {(address: string|null) => void} [options.onServer] joined a server, or left it
  * @param {(reason: string) => void} [options.onLeave] the player is out of the match: left, kicked or an error. Without
  *   it the game shows its own main menu
+ * @param {(reason: string) => void} [options.onCrash] the engine broke down: without this the player looks at a frozen picture
  * @param {(address: string, pak: string) => void} [options.onIncompatible] the server needs game code we don't have
  */
 export async function startETJS(options) {
@@ -361,6 +362,14 @@ export async function startETJS(options) {
 			}
 		};
 	}
+	// a crash in a frame that the browser called
+	addEventListener('error', ({ error }) => {
+		if (error instanceof WebAssembly.RuntimeError && !Module.etjsPaused) {
+			Module.etjsPaused = true;
+			sound.setPlaying(false);
+			options.onCrash?.(error.message);
+		}
+	});
 	Module.callMain(args);
 	startInputLoop(Module);
 	followWindowSize(Module, options.picture);
@@ -533,7 +542,7 @@ function startInputLoop(Module) {
 			wait = Module._Sys_EmscriptenTick();
 		} catch (error) {
 			if (error !== 'unwind' && error?.name !== 'ExitStatus') {
-				console.error('engine frame failed', error);
+				reportError(error); // to the listener for crashes
 			}
 			return; // the engine stopped
 		}

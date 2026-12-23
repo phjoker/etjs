@@ -2,12 +2,14 @@
 // keep running at full speed when their tab is in the background.
 
 import createETLServer from '../engine/server/etlded.js';
+import { createLimiter } from './limits.js';
 import { connectSocket } from './packets.js';
 import { sendPacket } from './peer.js';
 
 let receive = null;
 let command = null;
 let wake = () => {};
+const limits = new Map(); // player address -> whether their next packet may pass
 const channels = new Map(); // player address -> WebRTC channel, where the browser can hand them to a worker
 
 /**
@@ -39,8 +41,27 @@ function readAhead({ stream_ops: ops }) {
 	};
 }
 
+/** A packet from a player: heard at once, unless they send far too many. */
+function hear(from, bytes) {
+	let mayPass = limits.get(from);
+	if (!mayPass) {
+		limits.set(from, mayPass = createLimiter());
+	}
+	if (receive && mayPass()) {
+		receive(from, bytes);
+		wake();
+	}
+}
+
 async function start({ packs, files, args }) {
-	const log = (line) => postMessage({ log: line });
+	let lastError = '';
+	const log = (line) => {
+		const text = line.replace(/\x1b\[[\d;]*m|\^./g, '').trim().replace(/^\d+\s+/, '');
+		if (/^(Sys_)?ERROR\b/i.test(text)) {
+			lastError = text.slice(0, 200);
+		}
+		postMessage({ log: line });
+	};
 	const Module = await createETLServer({
 		print: log,
 		printErr: log,
@@ -71,8 +92,19 @@ async function start({ packs, files, args }) {
 		Module._Sys_EmscriptenServerCommand(pointer);
 		Module._free(pointer);
 	};
+	let timer = 0;
+	let stopped = false;
+	/** The match can't go on: tell the page instead of leaving everybody in a dead room. */
+	const fail = (reason) => {
+		stopped = true;
+		receive = command = null;
+		wake = () => {};
+		clearTimeout(timer);
+		clearInterval(watch);
+		postMessage({ failed: lastError || reason });
+	};
 	let known = '';
-	setInterval(() => {
+	const watch = setInterval(() => {
 		const players = Module.UTF8ToString(Module._Sys_EmscriptenServerPlayers());
 		if (players !== known) {
 			known = players;
@@ -81,30 +113,41 @@ async function start({ packs, files, args }) {
 	}, 1000);
 	Module.callMain(args);
 	// the first pass loads the map; only then can anyone connect
-	Module._Sys_EmscriptenServerFrame();
+	if (Module._Sys_EmscriptenServerFrame() < 0) {
+		fail('The match could not be started.');
+		return;
+	}
 	let busy = 0;
 	let worst = 0;
 	let late = 0;
 	let last = performance.now();
 	let due = last;
-	let timer = 0;
 	let woken = false;
 	const frame = () => {
+		if (stopped) {
+			return;
+		}
 		const before = performance.now();
 		late = Math.max(late, before - due);
 		woken = false;
 		clearTimeout(timer);
-		let wait = 25;
+		let wait;
 		try {
 			wait = Module._Sys_EmscriptenServerFrame();
-		} finally {
-			// wait exactly until the next game frame: updates leave evenly
-			const after = performance.now();
-			timer = setTimeout(frame, wait);
-			due = after + wait;
-			busy += after - before;
-			worst = Math.max(worst, after - before);
+		} catch (error) {
+			fail(String(error?.message ?? error));
+			return;
 		}
+		if (wait < 0) {
+			fail('The match ended.');
+			return;
+		}
+		// wait exactly until the next game frame: updates leave evenly
+		const after = performance.now();
+		timer = setTimeout(frame, wait);
+		due = after + wait;
+		busy += after - before;
+		worst = Math.max(worst, after - before);
 		if (before - last > 5000) {
 			postMessage({ stats: { load: busy / (before - last), worst, late } });
 			busy = 0;
@@ -130,14 +173,12 @@ addEventListener('message', ({ data }) => {
 		channel.binaryType = 'arraybuffer';
 		channel.onmessage = ({ data: packet }) => {
 			if (packet instanceof ArrayBuffer) {
-				receive?.(from, new Uint8Array(packet));
-				wake();
+				hear(from, new Uint8Array(packet));
 			}
 		};
 		channels.set(from, channel);
 	} else if (data.from) {
-		receive?.(data.from, data.bytes);
-		wake();
+		hear(data.from, data.bytes);
 	} else if (data.command) {
 		command?.(data.command);
 		wake();

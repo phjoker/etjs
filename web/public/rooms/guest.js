@@ -19,11 +19,12 @@ const LOST_MS = 6000;
  * @param {object} options
  * @param {string} options.code the room's code
  * @param {{relays: string[], iceServers: object[]}} options.network
- * @param {string} options.id 16 hex digits; the same ones after a reload keep the player's place
+ * @param {object} options.identity from createIdentity(); the same one after a reload keeps the player's place
  * @param {(state: string) => void} options.onState
  * @param {(info: {host: string, map: string, format: string, players: string[], session: string}) => void} options.onInfo
  */
-export async function joinRoom({ code, network, id, onState, onInfo }) {
+export async function joinRoom({ code, network, identity, onState, onInfo }) {
+	const { id } = identity;
 	let connection = null;
 	let game = null;
 	let room = null;
@@ -108,7 +109,11 @@ export async function joinRoom({ code, network, id, onState, onInfo }) {
 		if (connection !== mine || ended) {
 			return;
 		}
-		const ask = () => meeting.send({ offer: { id, attempt, sdp } });
+		const offer = await identity.signOffer(attempt, sdp);
+		if (connection !== mine || ended) {
+			return;
+		}
+		const ask = () => meeting.send({ offer });
 		timers.push(setInterval(ask, ASK_AGAIN_MS));
 		ask();
 	}

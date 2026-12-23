@@ -21,31 +21,56 @@ function invert(a, m = P) {
 	return mod(s0, m);
 }
 
+// Points as [X, Y, Z] for x = X / Z², y = Y / Z³: adding them needs no division,
+// which is most of the work. null is the point at infinity.
+function double([x, y, z]) {
+	const yy = mod(y * y);
+	const s = mod(4n * x * yy);
+	const m = mod(3n * x * x);
+	const x3 = mod(m * m - 2n * s);
+	return [x3, mod(m * (s - x3) - 8n * yy * yy), mod(2n * y * z)];
+}
+
 function add(a, b) {
 	if (!a) {
 		return b;
 	}
-	if (!b) {
-		return a;
+	const [x1, y1, z1] = a;
+	const [x2, y2, z2] = b;
+	const zz1 = mod(z1 * z1);
+	const zz2 = mod(z2 * z2);
+	const u1 = mod(x1 * zz2);
+	const s1 = mod(y1 * z2 * zz2);
+	const h = mod(x2 * zz1 - u1);
+	const r = mod(y2 * z1 * zz1 - s1);
+	if (h === 0n) {
+		return r === 0n ? double(a) : null;
 	}
-	if (a[0] === b[0] && a[1] !== b[1]) {
-		return null;
-	}
-	const slope = a[0] === b[0]
-		? mod(3n * a[0] * a[0] * invert(2n * a[1]))
-		: mod((b[1] - a[1]) * invert(b[0] - a[0]));
-	const x = mod(slope * slope - a[0] - b[0]);
-	return [x, mod(slope * (a[0] - x) - a[1])];
+	const hh = mod(h * h);
+	const hhh = mod(h * hh);
+	const v = mod(u1 * hh);
+	const x3 = mod(r * r - hhh - 2n * v);
+	return [x3, mod(r * (v - x3) - s1 * hhh), mod(h * z1 * z2)];
 }
 
-function multiply(point, k) {
-	let result = null;
-	for (let base = point; k; k >>= 1n, base = add(base, base)) {
-		if (k & 1n) {
-			result = add(result, base);
+const doubles = []; // G, 2G, 4G, 8G...: the same for every signature
+/** k times G, for 0 < k < N. */
+function multiply(k) {
+	if (!doubles.length) {
+		doubles.push([...G, 1n]);
+		while (doubles.length < 256) {
+			doubles.push(double(doubles.at(-1)));
 		}
 	}
-	return result;
+	let result = null;
+	for (let bit = 0; k; k >>= 1n, bit++) {
+		if (k & 1n) {
+			result = add(result, doubles[bit]);
+		}
+	}
+	const inverse = invert(result[2]);
+	const square = mod(inverse * inverse);
+	return [mod(result[0] * square), mod(result[1] * square * inverse)];
 }
 
 export const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -70,27 +95,27 @@ async function taggedHash(tag, ...parts) {
 	return sha256(concat(name, name, ...parts));
 }
 
-/** The secret number and x-only public key of a 32-byte key. */
-function keys(secret) {
-	const d = toNumber(secret);
-	if (d === 0n || d >= N) {
+/** Signs with a 32-byte key. */
+export function createSigner(secret) {
+	const number = toNumber(secret);
+	if (number === 0n || number >= N) {
 		throw new Error('bad key');
 	}
-	const point = multiply(G, d);
-	return { d: point[1] & 1n ? N - d : d, publicKey: toBytes(point[0]) };
-}
-
-export const publicKey = (secret) => keys(secret).publicKey;
-
-/** Sign a 32-byte hash. */
-export async function sign(hash, secret, random = crypto.getRandomValues(new Uint8Array(32))) {
-	const { d, publicKey: pub } = keys(secret);
-	const mask = await taggedHash('BIP0340/aux', random);
-	const masked = toBytes(d).map((byte, i) => byte ^ mask[i]);
-	const k = mod(toNumber(await taggedHash('BIP0340/nonce', masked, pub, hash)), N);
-	const r = multiply(G, k);
-	const nonce = r[1] & 1n ? N - k : k;
-	const rx = toBytes(r[0]);
-	const e = mod(toNumber(await taggedHash('BIP0340/challenge', rx, pub, hash)), N);
-	return concat(rx, toBytes(mod(nonce + e * d, N)));
+	const point = multiply(number);
+	const d = point[1] & 1n ? N - number : number;
+	const publicKey = toBytes(point[0]); // x only
+	return {
+		publicKey,
+		/** Sign a 32-byte hash. */
+		async sign(hash, random = crypto.getRandomValues(new Uint8Array(32))) {
+			const mask = await taggedHash('BIP0340/aux', random);
+			const masked = toBytes(d).map((byte, i) => byte ^ mask[i]);
+			const k = mod(toNumber(await taggedHash('BIP0340/nonce', masked, publicKey, hash)), N);
+			const r = multiply(k);
+			const nonce = r[1] & 1n ? N - k : k;
+			const rx = toBytes(r[0]);
+			const e = mod(toNumber(await taggedHash('BIP0340/challenge', rx, publicKey, hash)), N);
+			return concat(rx, toBytes(mod(nonce + e * d, N)));
+		},
+	};
 }

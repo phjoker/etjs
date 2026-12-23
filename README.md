@@ -96,7 +96,7 @@ How it gets there is in the [dev log](docs/DEVLOG.md).
 - **The match** is ET: Legacy's dedicated server, compiled to WebAssembly. It runs in a worker of the host's tab, so drawing and the match don't hold each other up.
 - **The link** holds the room's code after `#`, so no web server sees it. The code encrypts the connection details (AES-GCM) that both sides exchange through a few free public relays ([config.js](web/public/config.js)).
 - **The game** then goes straight between the players over WebRTC, unordered and without resending, like UDP. Some networks refuse such connections. A TURN server can be added in `config.js`; none is set.
-- **Who gets in**: only people with the link ([details](docs/HOSTING.md#who-can-get-in)). Messages that someone copies from the relays and sends again are ignored.
+- **Who gets in**: only people with the link ([details](docs/HOSTING.md#who-can-get-in)). Messages that someone copies from the relays and sends again are ignored, and nobody can take another player's place: each browser signs with a key of its own.
 - **Trust**: players can see each other's internet address, and the host could cheat, so play with people you know. The browser only runs game code shipped with etjs.
 - **The room** ends when the host closes the tab. After a reload it opens again and everyone rejoins.
 
@@ -110,6 +110,8 @@ etjs does not include Enemy Territory's game data.
 | `scripts/build-client.sh` | Builds the game, the match server and the room rules into `web/public/engine` |
 | `scripts/pages-site.mjs` | Makes the static website |
 | `scripts/read-report.mjs` | Shows what stands out in a saved match report |
+| `scripts/attack-test.mjs` | Plays an unfriendly guest against a room in three Chromes (45 s) |
+| `scripts/relay-test.mjs` | Checks which relays pass messages on, and how fast |
 | `scripts/problem-reports.mjs` | Collects what players sent with **Report a problem** |
 | `web/public/` | Website (`/`), rooms (`/room/`, code in `rooms/`) and the game's loader (`etjs.js`) |
 | `gateway/` | Local web server for development, and the tests |

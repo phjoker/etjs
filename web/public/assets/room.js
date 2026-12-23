@@ -8,8 +8,8 @@ import { graphicsCard, graphicsName, PICTURES } from '../graphics.js';
 import { findFormat, findMap, FORMATS, MAPS, VOTES } from '../rooms/formats.js';
 import { joinRoom } from '../rooms/guest.js';
 import { openRoom } from '../rooms/host.js';
+import { createIdentity } from '../rooms/identity.js';
 import { HOST_ADDRESS, PORT } from '../rooms/packets.js';
-import { randomId } from '../rooms/peer.js';
 import { deleteReports, listReports, saveReport, startReport, takeNotes } from '../rooms/report.js';
 import { codeFromHash, newCode } from '../rooms/secret.js';
 import { siteUrl } from '../site.js';
@@ -23,7 +23,8 @@ const $ = (id) => document.getElementById(id);
 const network = config.rooms;
 
 // What this tab remembers of its room, so a reload brings it back: for the
-// host { host: true, code, map, format }, for a guest { code, id, joined }.
+// host { host: true, code, map, format }, for a guest { code, id, key, joined }:
+// the key proves that the id is theirs (rooms/identity.js).
 // After leaving the match also { left: why }: the page then waits for a click.
 const MEMORY = 'etjs.room';
 function recall() {
@@ -77,6 +78,7 @@ let playing = false;
 let room = null;
 let guests = []; // the host's: who is connected
 let inGame = []; // the host's: who the game server knows
+let serverStopped = false; // the host's: there is nothing to go back to
 
 // ---------------------------------------------------------------- the panel
 
@@ -212,10 +214,14 @@ function onLeave(reason) {
 	if (document.pointerLockElement) {
 		document.exitPointerLock();
 	}
+	if (serverStopped) {
+		return; // the page says so already
+	}
 	if (!hosting) {
 		// the host went away: come back when they do
 		const waiting = !connected;
-		startOver({ code, id: recall().id, joined: waiting, ...!waiting && { left: whyLeft(reason) } });
+		const { id, key } = recall();
+		startOver({ code, id, key, joined: waiting, ...!waiting && { left: whyLeft(reason) } });
 	} else if (friendsPlaying().length) {
 		// the match goes on, on this computer's server
 		window.etl.etjsPause(true);
@@ -440,7 +446,11 @@ async function host(name) {
 			showRoom();
 		},
 		onNote: (who, guest, entry) => report?.add(who, guest, entry),
-		onFailed: (reason) => showLost('The game server stopped', `Reload the page to open the room again. (${reason})`),
+		onFailed: (reason) => {
+			serverStopped = true;
+			$('left').hidden = true;
+			showLost('The game server stopped', `Reload the page to open the room again. (${reason})`);
+		},
 		onLog: (line) => log(`[server] ${line}`),
 	});
 
@@ -498,6 +508,7 @@ const STATES = {
 };
 let session = '';
 let connected = false;
+let crashed = false;
 
 function showLost(title, text, canCreate = false) {
 	if (document.pointerLockElement) {
@@ -524,7 +535,7 @@ function onState(state) {
 	connected = state === 'connected';
 	roomInfo.classList.toggle('room-info--ready', connected);
 	if (state === 'connected') {
-		$('lost').hidden = true;
+		$('lost').hidden = !crashed;
 		return;
 	}
 	roomMatch.textContent = STATES[state];
@@ -555,7 +566,7 @@ function onInfo(info) {
 	}
 }
 
-function prepareGuest() {
+async function prepareGuest() {
 	document.title = 'Join a room · etjs';
 	$('stamp').textContent = 'Invited';
 	$('title').textContent = 'Join the match';
@@ -566,13 +577,13 @@ function prepareGuest() {
 	$('room-note').textContent = 'The match runs in the host’s browser and you connect directly, so your computers see each other’s internet address. Only join rooms of people you know.';
 	$('guest-advice').hidden = false;
 	setInterval(() => !playing && showPing().catch(() => {}), 2000);
-	const id = before.code === code && before.id ? before.id : randomId();
-	const joined = before.code === code && before.joined === true;
-	remember({ code, id, joined });
-	if (id !== before.id) {
-		claim(`${code} ${id}`);
+	const same = before.code === code;
+	const identity = await createIdentity(same ? before.key : null);
+	remember({ code, id: identity.id, key: identity.saved, joined: same && before.joined === true });
+	if (identity.id !== before.id) {
+		claim(`${code} ${identity.id}`);
 	}
-	return joinRoom({ code, network, id, onState, onInfo });
+	return joinRoom({ code, network, identity, onState, onInfo });
 }
 
 async function join(name) {
@@ -655,6 +666,10 @@ $('enlist').addEventListener('submit', async (event) => {
 				notes?.log(line);
 			},
 			onLeave,
+			onCrash: (reason) => {
+				crashed = true;
+				showLost('The game crashed', `Reload the page to get back into the match. (${reason})`);
+			},
 			...options,
 		});
 		playing = true;
@@ -693,7 +708,7 @@ if (supported) {
 	checkGameFiles()
 		.then(() => {
 			// back after a reload: straight into the match
-			if (!gameFiles.needsLicense && !before.left && (hosting ? linkCode : recall().joined)) {
+			if (!gameFiles.needsLicense && !before.left && (hosting ? linkCode : before.code === code && before.joined)) {
 				$('enlist').requestSubmit();
 			}
 		})

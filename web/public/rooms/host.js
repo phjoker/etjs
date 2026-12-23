@@ -2,7 +2,8 @@
 // every guest to it.
 
 import { sanitizeName } from '../args.js';
-import { HOST_COMMANDS, matchCommands, matchFromLog, parsePlayers, playerCommand, refusalFromLog, serverArgs } from './formats.js';
+import { HOST_COMMANDS, matchCommands, parseMatch, parsePlayers, playerCommand, refusalFromLog, serverArgs } from './formats.js';
+import { isGenuineOffer } from './identity.js';
 import { meet } from './meeting.js';
 import { connectSocket, HOST_ADDRESS, playerAddress } from './packets.js';
 import { completeDescription, parseMessage, randomId, sendPacket } from './peer.js';
@@ -30,7 +31,7 @@ const MAX_CONNECTING = 48; // of everybody together
 export async function openRoom({ code, network, settings, onGuests, onPlayers, onRefused, onRelays, onMatch, onFailed, onNote, onLog = () => {} }) {
 	const worker = new Worker(new URL('server-worker.js', import.meta.url), { type: 'module' });
 	const session = randomId(); // guests of an earlier one must rejoin
-	const guests = new Map(); // by the id the guest made up
+	const guests = new Map(); // by the id of the guest's key
 	const removed = new Set(); // ids of guests the host sent away
 	let locked = false;
 	let connecting = 0;
@@ -50,12 +51,12 @@ export async function openRoom({ code, network, settings, onGuests, onPlayers, o
 				}
 			} else if (data.log !== undefined) {
 				onLog(data.log);
-				followVotes(matchFromLog(data.log));
 				const why = performance.now() - asked < 1500 && refusalFromLog(data.log);
 				if (why) {
 					onRefused(why);
 				}
 			} else if (data.players !== undefined) {
+				followVotes(parseMatch(data.players));
 				onPlayers(parsePlayers(data.players).map((player) => ({ ...player, host: player.address === playerAddress(0) })));
 			} else if (data.stats) {
 				const { load, worst, late } = data.stats;
@@ -129,6 +130,10 @@ export async function openRoom({ code, network, settings, onGuests, onPlayers, o
 			}
 		}, ATTEMPT_MS);
 		connection.ondatachannel = ({ channel }) => {
+			if (removed.has(guest.id)) {
+				connection.close(); // sent away while this was being set up
+				return;
+			}
 			adopt(guest, connection);
 			channel.binaryType = 'arraybuffer';
 			if (channel.label === 'game') {
@@ -179,10 +184,11 @@ export async function openRoom({ code, network, settings, onGuests, onPlayers, o
 		return completeDescription(connection);
 	}
 
-	async function onOffer({ id, attempt, sdp }) {
-		if (typeof id !== 'string' || !/^[0-9a-f]{16}$/.test(id) || typeof attempt !== 'string' || attempt.length > 32 || typeof sdp !== 'string') {
+	async function onOffer(offer) {
+		if (!await isGenuineOffer(offer)) {
 			return;
 		}
+		const { id, attempt, sdp } = offer;
 		if (removed.has(id)) {
 			await meeting.send({ removed: id, attempt });
 			return;

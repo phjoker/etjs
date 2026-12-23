@@ -4,7 +4,7 @@
 // working relay is enough.
 
 import { openSecret } from './secret.js';
-import { publicKey, sha256, sign, toHex } from './schnorr.js';
+import { createSigner, sha256, toHex } from './schnorr.js';
 
 const KIND = 24284;
 const RETRY_MS = 3000;
@@ -22,8 +22,8 @@ const REMEMBER = 500;
  */
 export async function meet({ code, relays, onMessage, onRelays = () => {} }) {
 	const { topic, seal, open } = await openSecret(code);
-	const secret = crypto.getRandomValues(new Uint8Array(32));
-	const pubkey = toHex(publicKey(secret));
+	const signer = createSigner(crypto.getRandomValues(new Uint8Array(32)));
+	const pubkey = toHex(signer.publicKey);
 	const seen = new Set();
 	const links = new Map();
 	let closed = false;
@@ -83,7 +83,7 @@ export async function meet({ code, relays, onMessage, onRelays = () => {} }) {
 		async send(message) {
 			const event = { pubkey, created_at: Math.floor(Date.now() / 1000), kind: KIND, tags: [['t', topic]], content: await seal(message) };
 			const id = await sha256(new TextEncoder().encode(JSON.stringify([0, event.pubkey, event.created_at, event.kind, event.tags, event.content])));
-			const text = JSON.stringify(['EVENT', { ...event, id: toHex(id), sig: toHex(await sign(id, secret)) }]);
+			const text = JSON.stringify(['EVENT', { ...event, id: toHex(id), sig: toHex(await signer.sign(id)) }]);
 			for (const { socket } of ready()) {
 				socket.send(text);
 			}

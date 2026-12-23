@@ -110,13 +110,13 @@ export function parsePlayers(text) {
 }
 
 /**
- * What a line of the server's console says about the match, if anything: votes
- * can change it. Only whole lines count: chat is in there too.
+ * What the server plays, from the first line of Sys_EmscriptenServerPlayers:
+ * votes can change it. Only what this page knows.
  */
-export function matchFromLog(line) {
-	const text = line.replace(/\x1b\[[\d;]*m|\^./g, '').trim().replace(/^\d+\s+/, '');
-	const map = MAPS.find(({ id }) => text === `Server: ${id}`);
-	const format = FORMATS.find(({ side }) => text === `Config name is: etjs rooms ${side}on${side}`);
+export function parseMatch(text) {
+	const [, playing, rules] = /^match (\S+) (\S+)$/.exec(text.split('\n', 1)[0]) ?? [];
+	const map = MAPS.find(({ id }) => id === playing);
+	const format = FORMATS.find((one) => one.rules === rules);
 	return { ...map && { map: map.id }, ...format && { format: format.id } };
 }
 
