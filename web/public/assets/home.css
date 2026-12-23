@@ -47,6 +47,15 @@ body {
 	white-space: nowrap;
 }
 
+.nav__support {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+.nav__support svg {
+	color: var(--gold);
+}
+
 .menu-button {
 	display: none;
 	border: 0;
