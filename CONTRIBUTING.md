@@ -19,8 +19,7 @@ telling us how it went is what etjs needs most.**
 1. Build it with the [step-by-step guide](docs/GETTING-STARTED.md). For the website
    and the tests alone, Node.js 22 and `npm install` are enough.
 2. For anything larger than a fix, open an issue first, so nobody works for nothing.
-   The [backlog](docs/BACKLOG.md) has ideas, the [dev log](docs/DEVLOG.md) what was
-   tried and measured before.
+   The [backlog](docs/BACKLOG.md) has ideas.
 3. Run the tests:
 
    ```bash

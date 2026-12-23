@@ -12,6 +12,7 @@ etjs-match-*.json
 /problem-reports/
 
 # local
+/docs/DEVLOG.md
 .DS_Store
 *.log
 .env

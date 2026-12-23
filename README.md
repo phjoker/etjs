@@ -19,8 +19,7 @@
   <a href="#match-controls">Controls</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#work-on-etjs">Build it</a> ·
-  <a href="#contributing">Contribute</a> ·
-  <a href="docs/DEVLOG.md">Dev log</a>
+  <a href="#contributing">Contribute</a>
 </p>
 
 ---
@@ -109,8 +108,6 @@ Measured on an Apple M1 in a Chromium browser with a 60 Hz screen, two players i
 | Updates from the host | 40 a second; 120 commands a second back |
 | The match itself | about 4% of one core, at most 2 ms at a time |
 
-How it gets there is in the [dev log](docs/DEVLOG.md).
-
 ## Repository layout
 
 | Path | What |
@@ -124,7 +121,7 @@ How it gets there is in the [dev log](docs/DEVLOG.md).
 | `scripts/problem-reports.mjs` | Collects what players sent with **Report a problem** |
 | `web/public/` | Website (`/`), rooms (`/room/`, code in `rooms/`) and the game's loader (`etjs.js`) |
 | `gateway/` | Local web server for development, and the tests |
-| `docs/` | [Hosting and lag](docs/HOSTING.md), [running it yourself](docs/GETTING-STARTED.md), [dev log](docs/DEVLOG.md), [backlog](docs/BACKLOG.md), [strategy](docs/STRATEGY.md) |
+| `docs/` | [Hosting and lag](docs/HOSTING.md), [running it yourself](docs/GETTING-STARTED.md), [backlog](docs/BACKLOG.md), [strategy](docs/STRATEGY.md) |
 
 ## Work on etjs
 

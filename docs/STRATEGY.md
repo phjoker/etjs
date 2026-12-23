@@ -4,8 +4,7 @@
 
 > **Since 2026-12-16 the focus is different:** rooms for 1v1 to 6v6 between
 > friends, hosted in a player's browser. See the [backlog](BACKLOG.md) for what
-> is next and the [dev log](DEVLOG.md) for why. This document is the original
-> plan and its research.
+> is next. This document is the original plan and its research.
 
 ## 1. Goal
 
