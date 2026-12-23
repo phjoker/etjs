@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://patryk-hd.github.io/etjs/"><img src="docs/banner.jpg" width="820" alt="etjs: Enemy Territory in your browser, 1v1 to 6v6 with friends"></a>
+  <a href="https://phjoker.github.io/etjs/"><img src="docs/banner.jpg" width="820" alt="etjs: Enemy Territory in your browser, 1v1 to 6v6 with friends"></a>
 </h1>
 
 <p align="center">
@@ -8,9 +8,9 @@
 </p>
 
 <p align="center">
-  <a href="https://patryk-hd.github.io/etjs/room/"><img alt="Create a room" src="https://img.shields.io/badge/%E2%96%B6%20Create%20a%20room-f2b346?style=for-the-badge"></a>
-  <a href="https://patryk-hd.github.io/etjs/"><img alt="Website" src="https://img.shields.io/badge/Website-393225?style=for-the-badge"></a>
-  <a href="https://ko-fi.com/patrykhd"><img alt="Buy me a coffee on Ko-fi" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-812b21?style=for-the-badge&logo=kofi&logoColor=efe1c6"></a>
+  <a href="https://phjoker.github.io/etjs/room/"><img alt="Create a room" src="https://img.shields.io/badge/%E2%96%B6%20Create%20a%20room-f2b346?style=for-the-badge"></a>
+  <a href="https://phjoker.github.io/etjs/"><img alt="Website" src="https://img.shields.io/badge/Website-393225?style=for-the-badge"></a>
+  <a href="https://ko-fi.com/phjoker"><img alt="Buy me a coffee on Ko-fi" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-812b21?style=for-the-badge&logo=kofi&logoColor=efe1c6"></a>
 </p>
 
 <p align="center">
@@ -38,11 +38,11 @@ etjs is the free 2003 team shooter, running in a browser tab on the [ET: Legacy]
 </p>
 
 > [!IMPORTANT]
-> **Early access: rooms are new and need testers.** So far they have been played at home, not yet across the internet or with full teams. Tell us how it goes: **Report a problem** on the website or in the game's **Room** panel needs no account and only the developer can read it. For a public discussion there are the [issues](https://github.com/patryk-hd/etjs/issues).
+> **Early access: rooms are new and need testers.** So far they have been played at home, not yet across the internet or with full teams. Tell us how it goes: **Report a problem** on the website or in the game's **Room** panel needs no account and only the developer can read it. For a public discussion there are the [issues](https://github.com/phjoker/etjs/issues).
 
 ## Play
 
-1. **[Create a room](https://patryk-hd.github.io/etjs/room/)**: choose 1v1 to 6v6 and a map.
+1. **[Create a room](https://phjoker.github.io/etjs/room/)**: choose 1v1 to 6v6 and a map.
 2. **Send the link** to your friends (the Invite button copies it). They open it and pick a name.
 3. **Press L** to pick a team and class, then **F3** when you are ready. The match starts when everyone is.
 
@@ -86,7 +86,7 @@ The common ones are behind the **Room** button above the game. [The full list](d
 
 In short: there *is* a game server, but nobody has to rent or run one. It starts inside the host's browser tab when a room is created and ends when that tab closes. The public relays only help the browsers find each other.
 
-- **Engine**: [ET: Legacy](https://github.com/etlegacy/etlegacy) 2.86.2 as a git submodule (`engine/etlegacy`, branch [`etjs/wasm`](https://github.com/patryk-hd/etlegacy/tree/etjs/wasm) of our fork) with a small Emscripten port. It draws with WebGL 2 and plays sound from its own audio thread.
+- **Engine**: [ET: Legacy](https://github.com/etlegacy/etlegacy) 2.86.2 as a git submodule (`engine/etlegacy`, branch [`etjs/wasm`](https://github.com/phjoker/etlegacy/tree/etjs/wasm) of our fork) with a small Emscripten port. It draws with WebGL 2 and plays sound from its own audio thread.
 - **The match** is ET: Legacy's dedicated server, compiled to WebAssembly. It runs in a worker of the host's tab, so drawing and the match don't hold each other up.
 - **The link** holds the room's code after `#`, so no web server sees it. The code encrypts the connection details (AES-GCM) that both sides exchange through a few free public relays ([config.js](web/public/config.js)).
 - **The game** then goes straight between the players over WebRTC, unordered and without resending, like UDP. Some networks refuse such connections. A TURN server can be added in `config.js`; none is set.
@@ -128,7 +128,7 @@ Measured on an Apple M1 in a Chromium browser with a 60 Hz screen, two players i
 The **[step-by-step guide](docs/GETTING-STARTED.md)** has everything. The short version needs the [Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) (tested with 7.0.5), CMake, Ninja, Python 3, zip and Node.js 22 or newer.
 
 ```bash
-git clone --recurse-submodules https://github.com/patryk-hd/etjs.git && cd etjs
+git clone --recurse-submodules https://github.com/phjoker/etjs.git && cd etjs
 ```
 
 ```bash
@@ -143,11 +143,11 @@ Open http://127.0.0.1:8080/room/. `npm test` runs the tests; they don't need the
 
 ## Contributing
 
-Playing with friends and [reporting](https://github.com/patryk-hd/etjs/issues) how it went helps most. Pull requests are welcome too: [CONTRIBUTING.md](CONTRIBUTING.md) says how, the [backlog](docs/BACKLOG.md) what is next. Found a security hole? See [SECURITY.md](SECURITY.md).
+Playing with friends and [reporting](https://github.com/phjoker/etjs/issues) how it went helps most. Pull requests are welcome too: [CONTRIBUTING.md](CONTRIBUTING.md) says how, the [backlog](docs/BACKLOG.md) what is next. Found a security hole? See [SECURITY.md](SECURITY.md).
 
 ## Support
 
-etjs is free, with no ads and no tracking. If you enjoy it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/patrykhd). Testing with friends and reporting what went wrong helps just as much.
+etjs is free, with no ads and no tracking. If you enjoy it, you can [buy me a coffee on Ko-fi](https://ko-fi.com/phjoker). Testing with friends and reporting what went wrong helps just as much.
 
 ## License
 

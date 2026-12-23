@@ -10,7 +10,7 @@ each player's browser downloads those itself.
 
 > The image passes its automatic checks, but the installer is new and hasn't
 > been run on a real server yet. Please report problems in the
-> [issues](https://github.com/patryk-hd/etjs/issues).
+> [issues](https://github.com/phjoker/etjs/issues).
 
 ## What you need
 
@@ -51,7 +51,7 @@ possible while few people play.
 On the server:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/patryk-hd/etjs/main/deploy/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/phjoker/etjs/main/deploy/install.sh -o install.sh
 ```
 
 ```bash
@@ -79,7 +79,7 @@ parts. Both sides must know each other:
 1. On the server, allow the website (its address without a path):
 
    ```bash
-   sudo bash install.sh --allow-site https://patryk-hd.github.io
+   sudo bash install.sh --allow-site https://phjoker.github.io
    ```
 
 2. In the GitHub repository, under *Settings > Secrets and variables > Actions >
@@ -92,7 +92,7 @@ Remove the variable and run it again to go back to the plain home page.
 
 ## The image
 
-`ghcr.io/patryk-hd/etjs` is built by the *Image* workflow for x86 and ARM, and
+`ghcr.io/phjoker/etjs` is built by the *Image* workflow for x86 and ARM, and
 anyone can download it. If you build it in your own fork and servers can't
 download it, make the package public (*your GitHub profile > Packages > etjs >
 Package settings > Change visibility*).
@@ -100,7 +100,7 @@ Package settings > Change visibility*).
 To try it on your own computer:
 
 ```bash
-docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/patryk-hd/etjs
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/phjoker/etjs
 ```
 
 Then open http://127.0.0.1:8080. The settings are in the

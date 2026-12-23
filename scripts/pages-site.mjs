@@ -22,7 +22,7 @@ const SRC = path.join(ROOT, 'web/public');
 const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, '_site'));
 const PRELOAD = /(<link rel="preload" href=")[^"]*api\/servers"/;
 // the folder the site is served from: /etjs/, or a fork's own name
-const REPOSITORY = (process.env.GITHUB_REPOSITORY ?? 'patryk-hd/etjs').split('/')[1];
+const REPOSITORY = (process.env.GITHUB_REPOSITORY ?? 'phjoker/etjs').split('/')[1];
 const BASE = REPOSITORY.endsWith('.github.io') ? '/' : `/${REPOSITORY}/`;
 const SERVERS_ONLY = /[ \t]*<!-- servers -->\n[\s\S]*?<!-- \/servers -->\n/g;
 

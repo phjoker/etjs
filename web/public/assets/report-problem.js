@@ -7,7 +7,7 @@ import { post, seal } from '../rooms/mailbox.js';
 import { describeProblem, fit, withoutAddresses } from '../rooms/problem.js';
 import { aboutThisComputer, listReports, readReport } from '../rooms/report.js';
 
-const ISSUES = 'https://github.com/patryk-hd/etjs/issues';
+const ISSUES = 'https://github.com/phjoker/etjs/issues';
 const ENOUGH = 2; // relays that have it: the others go on in the background
 
 // errors of this visit, in case they are about the problem

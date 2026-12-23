@@ -3,7 +3,7 @@
 ## Report a hole
 
 Please don't open a public issue. Choose **Report a problem** on the
-[website](https://patryk-hd.github.io/etjs/) and start with the word "security". Your
+[website](https://phjoker.github.io/etjs/) and start with the word "security". Your
 browser encrypts the text, only the developer can read it, and you need no account.
 Leave a way to reach you if you want an answer. etjs is made by one person in their
 spare time, so an answer can take some days.

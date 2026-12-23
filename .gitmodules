@@ -1,5 +1,5 @@
 [submodule "engine/etlegacy"]
 	path = engine/etlegacy
-	url = https://github.com/patryk-hd/etlegacy.git
+	url = https://github.com/phjoker/etlegacy.git
 	shallow = true
 	branch = etjs/wasm

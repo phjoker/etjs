@@ -6,9 +6,9 @@ telling us how it went is what etjs needs most.**
 ## Tell us what went wrong
 
 - **Without an account:** choose **Report a problem** on the
-  [website](https://patryk-hd.github.io/etjs/) or in the game's **Room** panel.
+  [website](https://phjoker.github.io/etjs/) or in the game's **Room** panel.
   Only the developer can read it.
-- **In public:** open an [issue](https://github.com/patryk-hd/etjs/issues/new/choose).
+- **In public:** open an [issue](https://github.com/phjoker/etjs/issues/new/choose).
 - **It lagged?** Press Alt+L in that moment and add the host's
   [match report](docs/HOSTING.md#match-reports-find-out-why-it-lagged). It has
   soldier names in it, so look at it before you post it in public.
@@ -41,7 +41,7 @@ telling us how it went is what etjs needs most.**
 
 - **The game stays as it was.** No gameplay changes, and nothing that helps cheating.
 - **Engine changes are small** and go to the
-  [`etjs/wasm`](https://github.com/patryk-hd/etlegacy/tree/etjs/wasm) branch of our ET:
+  [`etjs/wasm`](https://github.com/phjoker/etlegacy/tree/etjs/wasm) branch of our ET:
   Legacy fork, written so that they could go back to ET: Legacy.
 - **The website is plain HTML, CSS and JavaScript**: no framework, no build step, no
   tracking. The published pages allow no inline scripts or styles.

@@ -79,7 +79,7 @@ test('a small file that unpacks to something huge is refused', async () => {
 
 test('names, addresses and room links are not in a report', () => {
 	const problem = describeProblem({
-		what: 'See https://patryk-hd.github.io/etjs/room/#abcdefgh23456789 it broke',
+		what: 'See https://phjoker.github.io/etjs/room/#abcdefgh23456789 it broke',
 		page: 'room, host', about: { browser: 'Chrome/143.0.0.0' }, names: ['Sgt. Ryan', 'Zed'], match: match(),
 		messages: ['Error at room/#abcdefgh23456789', 'ERROR: Zed timed out at 10.0.0.1'],
 	});

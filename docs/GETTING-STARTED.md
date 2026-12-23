@@ -3,7 +3,7 @@
 [etjs](../README.md) · [Hosting and lag](HOSTING.md) · [Contribute](../CONTRIBUTING.md)
 
 **To play with friends you need none of this:** create a room on the
-[website](https://patryk-hd.github.io/etjs/room/) and send them the link. See
+[website](https://phjoker.github.io/etjs/room/) and send them the link. See
 [Host a match with the least lag](HOSTING.md) for the rest.
 
 This guide is for working on etjs: it builds the game and starts the website on
@@ -15,7 +15,7 @@ your own computer.
 > Tested on macOS (Apple silicon). The Linux steps use the same tools but
 > haven't been tested yet. On Windows, use WSL 2 with Ubuntu and follow the
 > Linux steps (also untested). Reports welcome in the
-> [issues](https://github.com/patryk-hd/etjs/issues).
+> [issues](https://github.com/phjoker/etjs/issues).
 
 Every command below runs in a terminal (on a Mac: the Terminal app).
 
@@ -72,7 +72,7 @@ before building.
 ## 3. Download etjs
 
 ```bash
-cd ~ && git clone --recurse-submodules https://github.com/patryk-hd/etjs.git
+cd ~ && git clone --recurse-submodules https://github.com/phjoker/etjs.git
 ```
 
 ```bash
@@ -80,7 +80,7 @@ cd ~/etjs
 ```
 
 This also fetches the ET: Legacy engine (the `etjs/wasm` branch of
-[patryk-hd/etlegacy](https://github.com/patryk-hd/etlegacy/tree/etjs/wasm))
+[phjoker/etlegacy](https://github.com/phjoker/etlegacy/tree/etjs/wasm))
 and its libraries: about 200 MB, a few minutes.
 
 If you cloned without `--recurse-submodules`, fetch the engine now:

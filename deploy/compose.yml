@@ -5,7 +5,7 @@ name: etjs
 
 services:
   etjs:
-    image: ${ETJS_IMAGE:-ghcr.io/patryk-hd/etjs:latest}
+    image: ${ETJS_IMAGE:-ghcr.io/phjoker/etjs:latest}
     restart: unless-stopped
     # only reachable through caddy, which sets X-Forwarded-For
     expose:

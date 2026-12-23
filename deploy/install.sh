@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 
 DIR=/opt/etjs
-SOURCE="${ETJS_DEPLOY_SOURCE:-https://raw.githubusercontent.com/patryk-hd/etjs/main/deploy}"
+SOURCE="${ETJS_DEPLOY_SOURCE:-https://raw.githubusercontent.com/phjoker/etjs/main/deploy}"
 DOMAIN=""
 SITES=""
 
